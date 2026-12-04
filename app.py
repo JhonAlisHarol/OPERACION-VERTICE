@@ -131,57 +131,57 @@ st.markdown(
 )
 
 # ==============================================================================
-# BASE DE DATOS INICIAL INTEGRADA (OPERACIÓN VÉRTICE 2 — 04/12/2026)
+# BASE DE DATOS INICIAL INTEGRADA (SINCRONIZADA AL CORTE 3:33 P.M. — 8,766 VERIF.)
 # ==============================================================================
 BASE_PUNTOS = [
     (1, 'Bocas del Toro', 'Changuinola (Puente sobre el Río Changuinola)', 9.43, -82.52, 'Instalado', 'PN', 8, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (2, 'Bocas del Toro', 'Rambala', 9.31, -82.58, 'Instalado', 'SENAN', 5, 0, 0, 0, 0, 116, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (2, 'Bocas del Toro', 'Rambala', 9.31, -82.58, 'Instalado', 'SENAN', 5, 0, 0, 0, 0, 202, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (3, 'Bocas del Toro', 'Almirante (Entrada al puerto)', 9.3, -82.4, 'Instalado', 'PN', 5, 0, 1, 1, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (4, 'Bocas del Toro', 'Guabito (Frontera)', 9.48, -82.63, 'Instalado', 'SENAFRONT', 6, 3, 0, 0, 0, 10, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (4, 'Bocas del Toro', 'Guabito (Frontera)', 9.48, -82.63, 'Instalado', 'SENAFRONT', 6, 3, 0, 0, 0, 10, '', 0, 0, 0, '', 0, 15, '', 0, 0, 0, '', 0),
     (5, 'Bocas del Toro', 'Milla 21', 9.47598, -82.5721, 'Instalado', 'SENAFRONT', 6, 2, 0, 0, 0, 252, '', 0, 0, 0, '', 0, 4, '', 0, 0, 0, '', 0),
-    (6, 'Chiriquí', 'Paso Canoas (Frontera)', 8.5356, -82.8349, 'Instalado', 'SENAFRONT', 8, 2, 0, 0, 0, 451, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (7, 'Chiriquí', 'Aeropuerto Enrique Malek (David)', 8.3913, -82.435, 'Instalado', 'SENAN', 8, 2, 0, 0, 0, 668, '', 0, 4, 1, '', 0, 2, '', 0, 1, 1, '', 0),
-    (8, 'Chiriquí', 'David (Entrada principal)', 8.43, -82.43, 'Instalado', 'PN', 4, 0, 1, 1, 1, 5, '', 0, 1, 0, 'Falta administrativa', 1, 0, '', 0, 0, 0, '', 0),
-    (9, 'Chiriquí', 'La Concepción (Entrada)', 8.5203, -82.6247, 'Instalado', 'PN', 3, 0, 1, 0, 1, 124, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (6, 'Chiriquí', 'Paso Canoas (Frontera)', 8.5356, -82.8349, 'Instalado', 'SENAFRONT', 8, 2, 0, 0, 0, 451, '', 0, 0, 0, '', 0, 4, '', 0, 0, 0, '', 0),
+    (7, 'Chiriquí', 'Aeropuerto Enrique Malek (David)', 8.3913, -82.435, 'Instalado', 'SENAN', 8, 2, 0, 0, 0, 1165, '', 0, 4, 1, '', 0, 3, '', 0, 1, 1, '', 0),
+    (8, 'Chiriquí', 'David (Entrada principal)', 8.43, -82.43, 'Instalado', 'PN', 4, 0, 1, 1, 1, 5, '', 0, 1, 0, 'Falta administrativa', 1, 83, '', 0, 0, 0, '', 0),
+    (9, 'Chiriquí', 'La Concepción (Entrada)', 8.5203, -82.6247, 'Instalado', 'PN', 3, 0, 1, 0, 1, 124, '', 0, 0, 0, '', 0, 73, '', 0, 0, 0, '', 0),
     (10, 'Chiriquí', 'Volcán (Entrada)', 8.7744, -82.6428, 'Instalado', 'PN', 3, 0, 1, 0, 0, 115, '', 0, 0, 0, '', 0, 41, '', 0, 0, 0, '', 0),
-    (11, 'Chiriquí', 'Puente sobre el Río Chiriquí Viejo', 8.4544, -82.7983, 'Instalado', 'SENAFRONT', 8, 0, 0, 0, 0, 137, '', 0, 5, 0, '', 0, 1, '', 0, 1, 0, '', 0),
+    (11, 'Chiriquí', 'Puente sobre el Río Chiriquí Viejo', 8.4544, -82.7983, 'Instalado', 'SENAFRONT', 8, 0, 0, 0, 0, 137, '', 0, 5, 0, '', 0, 3, '', 0, 1, 0, '', 0),
     (12, 'Chiriquí', 'Concepción (Salida hacia Costa Rica)', 8.5203, -82.6247, 'Instalado', 'PN', 4, 0, 1, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (13, 'Chiriquí', 'Guadalupe (David)', 8.4428, -82.4389, 'Instalado', 'PN', 3, 0, 1, 1, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (14, 'Chiriquí', 'Dolega (Entrada)', 8.5885, -82.5068, 'Instalado', 'PN', 3, 0, 1, 1, 1, 3, '', 0, 0, 0, '', 0, 2, '', 0, 0, 0, '', 0),
     (15, 'Chiriquí', 'Frontera Paso Canoas - Sector Bugaba', 8.49, -82.74, 'Instalado', 'SENAFRONT', 6, 2, 0, 0, 0, 0, '', 0, 1, 0, '', 0, 3, 'Persona solicitada', 1, 2, 0, '', 0),
-    (16, 'Ngäbe-Buglé', 'Vigui (Límite comarcal en Vía Panamericana)', 8.41, -81.62, 'Instalado', 'PN', 8, 0, 1, 1, 1, 546, '', 0, 0, 0, '', 0, 114, '', 0, 2, 0, '', 0),
-    (17, 'Veraguas', 'Santiago (Entrada principal)', 8.0983, -80.9772, 'Instalado', 'PN', 5, 0, 0, 0, 0, 312, '', 0, 3, 0, '', 0, 54, '', 0, 0, 0, '', 0),
-    (18, 'Veraguas', 'Puente sobre el Río San Pablo', 8.1973, -81.0678, 'Instalado', 'PN', 6, 0, 0, 1, 1, 427, 'Persona solicitada', 1, 3, 2, '', 0, 192, '', 0, 2, 0, '', 0),
-    (19, 'Veraguas', 'Atalaya (Entrada)', 8.1144, -80.9569, 'Instalado', 'PN', 6, 0, 0, 0, 1, 348, '', 0, 0, 0, '', 0, 291, '', 0, 0, 0, '', 0),
-    (20, 'Veraguas', 'La Mata (Entrada)', 8.049, -81.113, 'Instalado', 'PN', 6, 0, 1, 0, 1, 56, '', 0, 2, 0, '', 0, 85, '', 0, 1, 0, '', 0),
-    (21, 'Veraguas', 'Soná (Entrada)', 8.0167, -81.3167, 'Instalado', 'SENAN', 5, 0, 0, 0, 0, 92, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (22, 'Veraguas', 'Ponuga (Entrada)', 7.9889, -81.2125, 'Instalado', 'SENAN', 5, 0, 0, 0, 0, 68, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (16, 'Ngäbe-Buglé', 'Vigui (Límite comarcal en Vía Panamericana)', 8.41, -81.62, 'Instalado', 'PN', 8, 0, 1, 1, 1, 546, '', 0, 0, 0, '', 0, 282, 'Persona solicitada', 1, 4, 0, '', 0),
+    (17, 'Veraguas', 'Santiago (Entrada principal)', 8.0983, -80.9772, 'Instalado', 'PN', 5, 0, 0, 0, 0, 312, '', 0, 3, 0, '', 0, 138, '', 0, 0, 0, '', 0),
+    (18, 'Veraguas', 'Puente sobre el Río San Pablo', 8.1973, -81.0678, 'Instalado', 'PN', 6, 0, 0, 1, 1, 427, 'Persona solicitada', 1, 3, 2, '', 0, 195, 'Persona solicitada', 1, 2, 0, '', 0),
+    (19, 'Veraguas', 'Atalaya (Entrada)', 8.1144, -80.9569, 'Instalado', 'PN', 6, 0, 0, 0, 1, 348, '', 0, 0, 0, '', 0, 401, '', 0, 4, 0, '', 0),
+    (20, 'Veraguas', 'La Mata (Entrada)', 8.049, -81.113, 'Instalado', 'PN', 6, 0, 1, 0, 1, 56, '', 0, 2, 0, '', 0, 237, '', 0, 1, 0, '', 0),
+    (21, 'Veraguas', 'Soná (Entrada)', 8.0167, -81.3167, 'Instalado', 'SENAN', 5, 0, 0, 0, 0, 160, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (22, 'Veraguas', 'Ponuga (Entrada)', 7.9889, -81.2125, 'Instalado', 'SENAN', 5, 0, 0, 0, 0, 118, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (23, 'Veraguas', 'Santiago (Salida hacia Chiriquí)', 8.09, -80.97, '', 'PN', 0, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (24, 'Herrera', 'Divisa (Entrada)', 8.0783, -80.9111, 'Instalado', 'PN', 5, 3, 1, 1, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (25, 'Herrera', 'Puente sobre el Río Santa María', 8.1119, -80.8292, 'Instalado', 'PN', 5, 3, 1, 0, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (26, 'Coclé', 'Antón (Entrada principal)', 8.4058, -80.2714, 'Instalado', 'PN', 5, 2, 0, 1, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (27, 'Coclé', 'Río Hato (Frente al Aeropuerto)', 8.3558, -80.1278, 'Instalado', 'SENAN', 8, 2, 0, 0, 0, 470, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (27, 'Coclé', 'Río Hato (Frente al Aeropuerto)', 8.3558, -80.1278, 'Instalado', 'SENAN', 8, 2, 0, 0, 0, 915, '', 0, 0, 0, '', 0, 712, '', 0, 0, 0, '', 0),
     (28, 'Coclé', 'Capellanía', 8.49, -80.32, 'Instalado', 'PN', 5, 0, 0, 0, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (29, 'Coclé', 'Natá de los Caballeros', 8.3325, -80.5244, 'Instalado', 'PN', 5, 0, 0, 0, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (30, 'Coclé', 'El Roble (Vía Interamericana)', 8.1645, -80.6546, 'Instalado', 'PN', 5, 0, 0, 0, 1, 0, '', 0, 2, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (31, 'Colón', 'Costa arriba (Nombre de Dios)', None, None, 'Instalado', 'SENAN', 6, 0, 0, 0, 0, 92, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (32, 'Colón', 'Coasta Abajo (Rio Indio)', None, None, 'Instalado', 'SENAN', 4, 0, 0, 0, 0, 30, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (31, 'Colón', 'Costa arriba (Nombre de Dios)', None, None, 'Instalado', 'SENAN', 6, 0, 0, 0, 0, 160, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (32, 'Colón', 'Coasta Abajo (Rio Indio)', None, None, 'Instalado', 'SENAN', 4, 0, 0, 0, 0, 50, '', 0, 0, 0, '', 0, 20, '', 0, 0, 0, '', 0),
     (33, 'Colón', 'Cuatro Altos', 9.34, -79.88, 'Instalado', 'PN', 4, 3, 1, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (34, 'Colón', 'Cativá', 9.36, -79.84, 'Instalado', 'PN', 3, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (35, 'Colón', 'Villa del Caribe', 9.37, -79.85, 'Instalado', 'PN', 3, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (36, 'Colón', 'Sabanitas', 9.34, -79.8, 'Instalado', 'PN', 3, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (37, 'Colón', 'Puerto Punta Rincón (Donoso)', 9.08, -80.0, 'Instalado', 'SENAN', 4, 0, 0, 0, 0, 11, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (37, 'Colón', 'Puerto Punta Rincón (Donoso)', 9.08, -80.0, 'Instalado', 'SENAN', 4, 0, 0, 0, 0, 19, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (38, 'Colón', 'Río Alejandro', 9.34, -79.81, 'Instalado', 'PN', 3, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (39, 'Colón', 'Transístmica (Sector Chilibre - Límite Panamá/Colón)', 9.25, -79.66, 'Instalado', 'PN', 12, 0, 0, 1, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (40, 'Panamá Oeste', 'La Espiga de La Chorrera', 8.8803, -79.7833, 'Instalado', 'PN', 5, 0, 0, 1, 2, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (41, 'Panamá Oeste', 'Capira (Pueblo)', 8.7467, -79.8833, 'Instalado', 'PN', 5, 0, 0, 1, 2, 0, '', 0, 1, 1, '', 0, 0, '', 0, 0, 0, '', 0),
     (42, 'Panamá Oeste', 'Quesos Mili (Capira)', 8.74, -79.89, 'Instalado', 'PN', 5, 0, 0, 1, 2, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (43, 'Panamá Oeste', 'Loma Cová (Arraiján)', 8.9431, -79.5356, 'Instalado', 'PN', 8, 0, 1, 1, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (44, 'Panamá Oeste', 'Puente de Arraiján', 8.9278, -79.5242, 'Instalado', 'PN', 8, 0, 1, 1, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
+    (44, 'Panamá Oeste', 'Puente de Arraiján', 8.9278, -79.5242, 'Instalado', 'PN', 8, 0, 1, 1, 1, 0, '', 0, 0, 0, '', 0, 1, '', 0, 0, 0, '', 0),
     (45, 'Panamá Oeste', 'Burunga', 8.9656, -79.6856, 'Instalado', 'PN', 8, 0, 1, 1, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (46, 'Panamá Oeste', 'Chame (Entrada principal)', 8.5806, -79.8858, 'Instalado', 'PN', 5, 0, 0, 1, 1, 60, '', 0, 0, 0, '', 0, 54, '', 0, 0, 0, '', 0),
     (47, 'Panamá Oeste', 'Coronado', 8.5486, -79.8894, 'Instalado', 'PN', 5, 0, 0, 1, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (48, 'Panamá Oeste', 'Capira (Pueblo)', 8.63, -79.92, 'Instalado', 'PN', 7, 0, 0, 0, 0, 16, '', 0, 1, 0, '', 0, 12, '', 0, 1, 0, '', 0),
+    (48, 'Panamá Oeste', 'Capira (Pueblo)', 8.63, -79.92, 'Instalado', 'PN', 7, 0, 0, 0, 0, 16, '', 0, 1, 0, '', 0, 21, '', 0, 4, 0, '', 0),
     (49, 'Panamá Oeste', 'Los Uveros (Acceso a Río Indio)', 8.625, -79.925, '', 'PN', 0, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (50, 'Panamá', 'Vía Transístmica (Universidad de Panamá / UTP)', 9.0, -79.53, 'Instalado', 'PN', 6, 2, 1, 1, 2, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (51, 'Panamá', 'Tumba Muerto (Frente a la USMA / UTP)', 9.02, -79.51, 'Instalado', 'PN', 6, 0, 1, 1, 2, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
@@ -189,13 +189,13 @@ BASE_PUNTOS = [
     (53, 'Panamá', 'Villa Lucre (Vía Domingo Díaz)', 9.03, -79.45, 'Instalado', 'PN', 4, 2, 0, 1, 1, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (54, 'Panamá', 'Pacora (Puente sobre el Río Pacora)', 9.0833, -79.29, 'Instalado', 'PN', 5, 0, 0, 1, 1, 73, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (55, 'Panamá', 'Chepo (Entrada principal)', 9.1667, -79.1, 'Instalado', 'SENAFRONT', 8, 1, 0, 0, 0, 84, '', 0, 4, 0, '', 0, 22, '', 0, 3, 0, '', 0),
-    (56, 'Panamá', 'Tanara', 9.14, -79.13, 'Instalado', 'SENAFRONT', 8, 2, 0, 0, 0, 74, '', 0, 2, 0, '', 0, 10, '', 0, 0, 0, '', 0),
+    (56, 'Panamá', 'Tanara', 9.14, -79.13, 'Instalado', 'SENAFRONT', 8, 2, 0, 0, 0, 74, '', 0, 2, 0, '', 0, 17, 'Persona solicitada', 1, 0, 0, '', 0),
     (57, 'Panamá', 'Corredor Norte (Entradas/Salidas clave)', 9.04, -79.46, '', 'PN', 0, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
     (58, 'Panamá', 'Corredor Sur (Entrada Llano Bonito)', 9.02, -79.43, 'Instalado', 'PN', 8, 0, 0, 0, 1, 151, 'Persona solicitada', 1, 1, 1, '', 0, 115, '', 0, 1, 0, '', 0),
     (59, 'Panamá', 'Calidonia (Cerca de la Asamblea Nacional)', 8.9751, -79.5319, 'Instalado', 'PN', 5, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
-    (60, 'Panamá', '24 de Diciembre', 9.11, -79.34, 'Instalado', 'PN', 5, 0, 0, 1, 1, 134, '', 0, 0, 0, '', 0, 4, '', 0, 0, 0, '', 0),
+    (60, 'Panamá', '24 de Diciembre', 9.11, -79.34, 'Instalado', 'PN', 5, 0, 0, 1, 1, 134, '', 0, 0, 0, '', 0, 136, '', 0, 1, 0, '', 0),
     (61, 'Darién', 'Agua Fría (Darién - Punto de control)', 8.15, -77.69, 'Instalado', 'SENAFRONT', 8, 1, 0, 0, 0, 2, '', 0, 1, 0, '', 0, 1, '', 0, 0, 0, '', 0),
-    (62, 'Darién', 'Metetí', None, None, 'Instalado', 'SENAFRONT', 8, 0, 0, 0, 0, 3, '', 0, 3, 0, '', 0, 7, '', 0, 0, 0, '', 0),
+    (62, 'Darién', 'Metetí', None, None, 'Instalado', 'SENAFRONT', 8, 0, 0, 0, 0, 3, '', 0, 3, 0, '', 0, 9, '', 0, 0, 0, '', 0),
     (63, 'Darién', 'Arimae', None, None, 'Instalado', 'SENAFRONT', 6, 0, 0, 0, 0, 2, '', 0, 4, 1, '', 0, 0, '', 0, 0, 0, '', 0),
 ]
 
@@ -207,14 +207,16 @@ NOVEDADES_INICIALES = {
         "4. [10:47] PN - David (La Pameda): Extranjero indocumentado (Ydelgar Fajardo A., VEN) conducido a Sala de Atención Ciudadana.\n"
         "5. [09:28] PN - Capira: Vehículo Nissan Frontier (AK1116) en grúa por Art. 132 (licencia vencida/cancelada).\n"
         "6. [08:46] SNF - Arimae: Camión International (634129) en grúa por Art. 132-B (licencia inadecuada); 4 infracciones.\n"
-        "7. [11:49] SENAN - Aeropuerto E. Malek: 668 verificaciones, 4 infracciones y 1 motocicleta remolcada en grúa (placa MH-6174, Grúa 48 Horas)."
+        "7. [11:49] SENAN - Aeropuerto E. Malek: 1,165 verificaciones, 4 infracciones y 1 motocicleta remolcada en grúa (placa MH-6174, Grúa 48 Horas)."
     ),
     "H+12": (
-        "• Frontera Paso Canoas - Sector Bugaba (Portón, SENAFRONT, 12:53 p. m.): Oficio de Conducción N.° 938 (Contrabando, Aduanas) a Edward Stephen Caballero González (4-800-1327); 2 boletas (#70 y #14).\n"
-        "• Aeropuerto Enrique Malek (David, SENAN, 12:05 p. m.): Vehículo Hyundai Elantra (placa AB2459) removido en grúa (Grúa Julio Gato) por conducir sin licencia.\n"
-        "• Puente sobre el Río San Pablo (PN, 12:45 y 1:25 p. m.): 2 boletas por desacato (N.° 240) y 192 verificaciones en el corte.\n"
-        "• Atalaya - Entrada (PN): Mayor volumen operativo del corte H+12 con 291 verificaciones (165 personas y 126 vehículos).\n"
-        "• Chepo - Entrada principal (SENAFRONT): 22 verificaciones PDA (9 extranjeros SNM) y 3 infracciones (N.° 37, N.° 28 y N.° 16)."
+        "• Frontera Paso Canoas - Sector Bugaba (SENAFRONT, 12:53 p. m.): Oficio de Conducción N.° 938 (Contrabando, Aduanas) a Edward S. Caballero González (4-800-1327); 2 boletas (#70 y #14).\n"
+        "• Puente sobre el Río San Pablo (PN, 2:48 p. m.): Oficio de Conducción N.° 1111 (Pensión Alimenticia, Juzgado Municipal Mixto de Chame) a Rigoberto Madure Navarro (9-186-137); 2 boletas por desacato (#240).\n"
+        "• Vigui - Límite comarcal (PN, 2:58 p. m.): Oficio de Conducción N.° 872 (Propiedad Intelectual, Juzgado 1.° Liquidador) a Zhixiong Pan (E-8-92325, chino); 282 verificaciones y 4 infracciones.\n"
+        "• Tanara (SENAFRONT, 3:08 p. m.): Oficio de Conducción N.° 12573 (Juzgado de Cumplimiento 1.er Circuito) a José Alberto Opua Cárdenas (5-715-2347).\n"
+        "• Aeropuerto Enrique Malek (SENAN, 12:05 p. m.): Vehículo Hyundai Elantra (AB2459) removido en grúa (Grúa Julio Gato) por conducir sin licencia.\n"
+        "• Atalaya - Entrada (PN): Mayor volumen del corte H+12 con 401 verificaciones y 4 boletas por desacato (#240).\n"
+        "• Río Hato (SENAN): Incremento neto de 712 verificaciones en el corte de la tarde (con ajuste operacional +1 conductor/vehículo)."
     ),
     "H+18": "",
     "H+24": "",
@@ -222,14 +224,12 @@ NOVEDADES_INICIALES = {
 
 PV_INICIAL = pd.DataFrame(
     [
-        {"Corte": "H+6", "PN_Pers": 1366, "PN_Veh": 1004, "SENAN_Pers": 305, "SENAN_Veh": 1242, "SNF_Pers": 565, "SNF_Veh": 450},
-        {"Corte": "H+12", "PN_Pers": 541, "PN_Veh": 423, "SENAN_Pers": 1, "SENAN_Veh": 1, "SNF_Pers": 48, "SNF_Veh": 0},
+        {"Corte": "H+6", "PN_Pers": 1366, "PN_Veh": 1004, "SENAN_Pers": 1547, "SENAN_Veh": 1242, "SNF_Pers": 565, "SNF_Veh": 450},
+        {"Corte": "H+12", "PN_Pers": 1008, "PN_Veh": 771, "SENAN_Pers": 369, "SENAN_Veh": 366, "SNF_Pers": 75, "SNF_Veh": 3},
         {"Corte": "H+18", "PN_Pers": 0, "PN_Veh": 0, "SENAN_Pers": 0, "SENAN_Veh": 0, "SNF_Pers": 0, "SNF_Veh": 0},
         {"Corte": "H+24", "PN_Pers": 0, "PN_Veh": 0, "SENAN_Pers": 0, "SENAN_Veh": 0, "SNF_Pers": 0, "SNF_Veh": 0},
     ]
 )
-
-
 
 # Mapeo oficial de código BO-XX del chat al N.º exacto de Resultados por punto
 BO_TO_N = {
@@ -238,7 +238,7 @@ BO_TO_N = {
     "BO-13": 13, "BO-14": 14, "BO-15": 15, "BO-16": 16, "BO-17": 17, "BO-18": 18,
     "BO-19": 19, "BO-20": 20, "BO-21": 21, "BO-22": 22, "BO-23": 23, "BO-24": 24,
     "BO-25": 25, "BO-26": 26, "BO-27": 27, "BO-28": 28, "BO-29": 29, "BO-30": 30,
-    "BO-35": 37, "BO-38": 40, "BO-39": 41, "BO-44": 46, "BO-46": 48,
+    "BO-35": 37, "BO-38": 40, "BO-39": 41, "BO-42": 44, "BO-44": 46, "BO-46": 48,
     "BO-51": 53, "BO-52": 54, "BO-53": 55, "BO-54": 56, "BO-56": 58,
     "BO-58": 60, "BO-59": 61, "BO-60": 62, "BO-61": 63, "BO-62": 32, "BO-63": 31,
 }
@@ -339,7 +339,7 @@ def obtener_pv(df_pv: pd.DataFrame, corte: str) -> dict:
 
 
 # ==============================================================================
-# PARSER AUTOMÁTICO DE PDF / WORD / CHAT (CON DEPURACIÓN DE DUPLICADOS)
+# PARSER MEJORADO DE PDF / WORD / CHAT (CON 4 REGLAS CORREGIDAS)
 # ==============================================================================
 def extraer_texto_archivo(uploaded_file) -> str:
     nombre = uploaded_file.name.lower()
@@ -356,36 +356,96 @@ def extraer_texto_archivo(uploaded_file) -> str:
     return uploaded_file.read().decode("utf-8", errors="replace")
 
 
-def analizar_texto_chat(texto: str, df_rp_ref: pd.DataFrame):
-    # Cortar sección repetida de alertas filtradas al final del PDF ("Tomar foto")
+def ts_a_minutos(ts: str) -> int:
+    m = re.search(r"(\d{1,2}):(\d{2})(?::\d{2})?\s*([ap])\.?\s*m", ts, re.I)
+    if not m:
+        return -1
+    hh, mm, ap = int(m.group(1)), int(m.group(2)), m.group(3).lower()
+    if ap == "p" and hh != 12:
+        hh += 12
+    if ap == "a" and hh == 12:
+        hh = 0
+    return hh * 60 + mm
+
+
+def normalizar_firma(bo_code: str, body: str) -> str:
+    clean = re.sub(r"[^a-z0-9]", "", body.lower())
+    # Usar ventana central para evitar diferencias menores de encabezado/hora
+    return f"{bo_code}:{clean[:110]}:{clean[-60:]}"
+
+
+def extraer_mensajes_pdf_o_chat(texto: str):
+    """Extrae mensajes tanto del chat principal como de la sección de alertas ('Tomar foto') sin perder reportes exclusivos."""
+    chat_part = texto
+    alerts_part = ""
     if "Tomar foto" in texto:
-        texto = texto.split("Tomar foto")[0]
+        parts = texto.split("Tomar foto", 1)
+        chat_part = parts[0]
+        alerts_part = parts[1]
 
-    ts_pat = re.compile(r"(\d{1,2}/\d{1,2}/\d{2,4},\s*\d{1,2}:\d{2}\s*[ap]\.\s*m\.)")
-    tokens = ts_pat.split(texto)
+    mensajes = []
 
-    bloques = []
+    # 1. Bloque de chat principal (timestamps tipo 12/04/26, 1:24 p. m.)
+    ts_chat = re.compile(r"(\d{1,2}/\d{1,2}/\d{2,4},\s*\d{1,2}:\d{2}\s*[ap]\.\s*m\.)")
+    tokens = ts_chat.split(chat_part)
     if len(tokens) > 2:
         for i in range(0, len(tokens) - 1, 2):
             body = re.sub(r"\s+", " ", tokens[i]).strip()
             ts = tokens[i + 1].strip()
             if len(body) >= 35:
-                bloques.append((ts, body))
+                mensajes.append(("CHAT", ts, ts_a_minutos(ts), body))
     else:
-        # Si el usuario pegó mensajes sin timestamps de Kronos, dividir por BO-XX
-        partes = re.split(r"(?=BO-\d+)", texto)
-        for p in partes:
+        for p in re.split(r"(?=BO-\d+)", chat_part):
             body = re.sub(r"\s+", " ", p).strip()
             if len(body) >= 35:
-                bloques.append(("Chat pegado", body))
+                mensajes.append(("CHAT", "Sin hora", -1, body))
 
+    # 2. Bloque de alertas filtradas (después de 'Tomar foto': BO-XX ... ESTAMENTO 12/04/2026, 1:22:34 p. m.)
+    if alerts_part.strip():
+        alert_pat = re.compile(
+            r"(BO-\d+[^\n]{0,70}\s+(?:POLIC[IÍ]A|SENAFRONT|SENAN)\s+\d{1,2}/\d{1,2}/\d{2,4},\s*\d{1,2}:\d{2}:\d{2}\s*[ap]\.\s*m\.)",
+            re.I,
+        )
+        a_tokens = alert_pat.split(alerts_part)
+        for i in range(1, len(a_tokens) - 1, 2):
+            hdr = re.sub(r"\s+", " ", a_tokens[i]).strip()
+            body = re.sub(r"Frase identificada:.*$", "", a_tokens[i + 1], flags=re.I | re.S)
+            body = re.sub(r"\s+", " ", body).strip()
+            m_ts = re.search(r"(\d{1,2}/\d{1,2}/\d{2,4},\s*\d{1,2}:\d{2}:\d{2}\s*[ap]\.\s*m\.)", hdr, re.I)
+            ts = m_ts.group(1) if m_ts else "Alerta"
+            if len(body) >= 25:
+                mensajes.append(("ALERTA", ts, ts_a_minutos(ts), f"{hdr} {body}"))
+
+    return mensajes
+
+
+def analizar_texto_chat(
+    texto: str,
+    df_rp_ref: pd.DataFrame,
+    hora_min_str: str = "12:00",
+    excluir_resumen_manana: bool = True,
+    sumar_conductor_senan: bool = True,
+):
+    hh_min, mm_min = map(int, hora_min_str.split(":"))
+    min_corte = hh_min * 60 + mm_min
+
+    mensajes = extraer_mensajes_pdf_o_chat(texto)
     vistos_firma = set()
     cips_por_bo = {}
+    oficios_vistos = set()
+    boletas_vistas = set()
     acum = {}
     novedades_detectadas = []
+    descartados_hora = 0
+    descartados_dup = 0
     ref_map = {int(r["N"]): (r["Punto"], r["Estamento"]) for _, r in df_rp_ref.iterrows()}
 
-    for ts, body in bloques:
+    for origen, ts, mins, body in mensajes:
+        # Filtro de hora mínima de corte
+        if mins >= 0 and mins < min_corte:
+            descartados_hora += 1
+            continue
+
         m_bo = re.search(r"BO-(\d+)", body[:150])
         if not m_bo:
             continue
@@ -394,9 +454,21 @@ def analizar_texto_chat(texto: str, df_rp_ref: pd.DataFrame):
         if not n_punto:
             continue
 
-        # Evitar envíos duplicados idénticos
-        firma = (bo_code, body[:180].lower())
+        bl = body.lower()
+
+        # Excluir resúmenes tardíos de la mañana (06:00 a 11:00 / 11:30) si está activo el filtro
+        if excluir_resumen_manana and min_corte >= 720:
+            if re.search(r"06:00\s*(?:hrs?|a|hasta)\s*(?:las\s*)?11:(?:00|30)", bl):
+                descartados_hora += 1
+                continue
+            if re.search(r"041100dic26", bl):
+                descartados_hora += 1
+                continue
+
+        # Evitar duplicados entre chat y alertas (o reenvíos idénticos)
+        firma = normalizar_firma(bo_code, body)
         if firma in vistos_firma:
+            descartados_dup += 1
             continue
         vistos_firma.add(firma)
 
@@ -414,59 +486,108 @@ def analizar_texto_chat(texto: str, df_rp_ref: pd.DataFrame):
                 "Acciones": 0,
             }
 
-        bl = body.lower()
+        # ------------------------------------------------------------------
+        # 1. VERIFICACIONES (ambos órdenes: 'Personas: 50' y '50 Personas')
+        # ------------------------------------------------------------------
+        pers_encontradas = 0
+        # Orden A: etiqueta antes del número
+        for pat in [
+            r"(?:total de personas verificadas|personas?\s*verificadas?|verificaci[oó]n\s*(?:de\s*)?personas?|verificaci[oó]n\s*pda|personas?)\s*[:\.\-\*\(\)\s]*?(?:aprox\.?\s*)?(\d{1,4})(?!\s*[-/])",
+        ]:
+            m = re.search(pat, bl)
+            if m:
+                pers_encontradas = max(pers_encontradas, int(m.group(1)))
+        # Orden B: número antes de la etiqueta (ej. '80 Personas', '23 Verificaciones', '60 persona verificado')
+        if pers_encontradas == 0:
+            m_b = re.search(r"\*?\(?(\d{1,4})\)?\s*(?:personas?\s*(?:verificad\w*)?|verificaciones?\s*(?:por\s*pda)?)\b", bl)
+            if m_b:
+                pers_encontradas = int(m_b.group(1))
 
-        # 1. Verificación individual por CIP / Pasaporte (ej. Chepo / Tanara / Metetí)
-        if ("persona verificada" in bl or "verificacion por pda" in bl) and not re.search(r"personas?\s*[:\.]*\s*\*?\s*\d{2,}", bl):
+        # Si no hay conteo masivo, revisar si es verificación individual por CIP / Pasaporte
+        if pers_encontradas == 0 and any(k in bl for k in ["persona verificada", "ciudadano verificado", "ciudadana verificada", "verificacion por pda", "verificación por pda"]):
             m_id = re.search(r"(?:c\.?\s*i\.?\s*p\.?|pasaporte|c[eé]dula)\*?\s*:?\s*\*?\s*([A-Z0-9\-]{4,16})", body, re.I)
             pid = m_id.group(1).strip().upper() if m_id else f"{ts}_{body[:40]}"
             cips_por_bo.setdefault(n_punto, set())
             if pid not in cips_por_bo[n_punto]:
                 cips_por_bo[n_punto].add(pid)
-                acum[n_punto]["Personas"] += 1
-        else:
-            # 2. Reportes con cantidades numéricas
-            m_pers = re.search(r"(?:total de personas verificadas|personas?\s*verificadas?|verificaci[oó]n\s*de\s*personas?|personas?)\s*[:\.\-\*\(]*\s*(\d+)", bl)
-            if not m_pers:
-                m_pers = re.search(r"(\d+)\s*personas?\s*(?:verificad|pda)", bl)
-            if m_pers:
-                acum[n_punto]["Personas"] += int(m_pers.group(1))
+                pers_encontradas = 1
+            else:
+                descartados_dup += 1
+                continue
 
-            veh_sum = 0
-            for pat in [
-                r"(?:total de veh[ií]culos verificados|veh[ií]culos?\s*(?:particulares|verificados|nacionales)?|verificaci[oó]n\s*(?:de\s*)?veh[ií]culos?)\s*[:\.\-\*\(]*\s*(\d+)",
-                r"taxis?\s*[:\.\-\*\(]*\s*(\d+)",
-                r"(?:total de motos verificadas|motos?|motocicletas?)\s*[:\.\-\*\(]*\s*(\d+)",
-                r"buses?\s*[:\.\-\*\(]*\s*(\d+)",
-            ]:
-                for m in re.finditer(pat, bl):
-                    val = int(m.group(1))
-                    if val < 5000:
-                        veh_sum += val
-            acum[n_punto]["Vehiculos"] += veh_sum
+        acum[n_punto]["Personas"] += pers_encontradas
 
-        # 3. Infracciones / Boletas
-        m_inf = re.search(r"infracciones?\s*(?:de\s*tr[aá]nsito)?\s*[:\.\-\*\(]*\s*(\d+)", bl)
-        if m_inf:
-            acum[n_punto]["Infracciones"] += int(m_inf.group(1))
-        elif ("boleta" in bl or "infracci" in bl or "sancionad" in bl) and "00" not in bl[:200]:
-            acum[n_punto]["Infracciones"] += 1
+        # Vehículos, taxis, motos y buses (ambos órdenes)
+        veh_sum = 0
+        for etiqueta in [
+            r"(?:total de veh[ií]culos verificados|veh[ií]culos?\s*(?:particulares|verificados|nacionales|tipo\s*bus)?|verificaci[oó]n\s*(?:de\s*)?veh[ií]culos?)",
+            r"(?:veh[ií]culos?\s*tipo\s*)?taxis?",
+            r"(?:total de motos verificadas|motos?|motocicletas?)",
+            r"(?:verificaci[oó]n\s*de\s*)?buses?",
+        ]:
+            # Orden A: etiqueta -> número (soporta 'Aprox. 700', '----45', ': *22*')
+            m_a = re.search(rf"{etiqueta}\s*[:\.\-\*\(\)\s]*?(?:aprox\.?\s*)?(\d{{1,4}})(?!\s*[-/])", bl)
+            if m_a:
+                veh_sum += int(m_a.group(1))
+            else:
+                # Orden B: número -> etiqueta (ej. '55 Vehículos', '08 Taxi', '02 Moto')
+                m_b = re.search(rf"\*?\(?(\d{{1,4}})\)?\s*{etiqueta}\b", bl)
+                if m_b:
+                    veh_sum += int(m_b.group(1))
 
-        # 4. Grúas / Remolcados
-        if "grúa" in bl or "grua" in bl or "remolcad" in bl or "removido" in bl:
+        acum[n_punto]["Vehiculos"] += veh_sum
+
+        # ------------------------------------------------------------------
+        # 2. INFRACCIONES / BOLETAS (sin el bug del '00' en horarios)
+        # ------------------------------------------------------------------
+        m_inf_zero = re.search(r"(?:infracciones?\s*(?:de\s*tr[aá]nsito)?\s*[:\.\-\*]*\s*0+\b|\b0+\s*infracciones?)", bl)
+        if not m_inf_zero:
+            m_inf_num = re.search(r"(?:infracciones?\s*(?:de\s*tr[aá]nsito)?|veh[ií]culos?\s*sancionados?)\s*[:\.\-\*\(]*\s*(\d{1,2})\b", bl)
+            if not m_inf_num:
+                m_inf_num = re.search(r"\*?\(?(\d{1,2})\)?\s*infracci[oó]n(?:es)?\s*(?:de\s*tr[aá]nsito)?\b", bl)
+            if m_inf_num:
+                cant_inf = int(m_inf_num.group(1))
+                if cant_inf > 0:
+                    acum[n_punto]["Infracciones"] += cant_inf
+            elif any(k in bl for k in ["boleta", "infracción de tránsito", "infraccion de transito", "infracción n", "infraccion n", "sancionado", "sanción de tránsito"]):
+                # Deduplicar por número de boleta o cédula si aparece repetida en alertas
+                m_bol = re.search(r"(?:boleta\s*#?\s*|infracci[oó]n\s*n[°º\.]*\s*)(\d+)", bl)
+                m_ced = re.search(r"(?:c\.?i\.?p\.?|c[eé]dula)\s*:?\s*([A-Z0-9\-]{4,16})", body, re.I)
+                key_bol = (n_punto, m_bol.group(1) if m_bol else "", m_ced.group(1) if m_ced else ts)
+                if key_bol not in boletas_vistas:
+                    boletas_vistas.add(key_bol)
+                    acum[n_punto]["Infracciones"] += 1
+
+        # ------------------------------------------------------------------
+        # 3. GRÚAS / REMOLCADOS
+        # ------------------------------------------------------------------
+        if any(k in bl for k in ["grúa", "grua", "remolque de veh", "vehículo remolcado", "removido en gr"]):
             acum[n_punto]["Gruas"] += 1
             novedades_detectadas.append(f"• [{ts}] {acum[n_punto]['Estamento']} - {acum[n_punto]['Punto']}: Vehículo removido en grúa.")
 
-        # 5. Oficios de captura / conducción
-        if ("oficio de captura" in bl or "oficio de conducci" in bl) and "00 oficio" not in bl:
-            acum[n_punto]["Acciones"] += 1
-            novedades_detectadas.append(f"• [{ts}] {acum[n_punto]['Estamento']} - {acum[n_punto]['Punto']}: Oficio judicial detectado.")
+        # ------------------------------------------------------------------
+        # 4. OFICIOS DE CAPTURA / CONDUCCIÓN (deduplicados por número/cédula)
+        # ------------------------------------------------------------------
+        if any(k in bl for k in ["oficio de captura", "oficio de conducci", "caso judicial pendiente"]) and not re.search(r"00\s*oficio", bl):
+            m_of = re.search(r"oficio\s*(?:n\.?[°º]?|#)?\s*:?\s*(\d{2,6})", bl)
+            m_ced = re.search(r"(?:c\.?i\.?p\.?|c[eé]dula)\s*:?\s*([A-Z0-9\-]{4,16})", body, re.I)
+            key_of = (n_punto, m_of.group(1) if m_of else (m_ced.group(1) if m_ced else ts))
+            if key_of not in oficios_vistos:
+                oficios_vistos.add(key_of)
+                acum[n_punto]["Acciones"] += 1
+                novedades_detectadas.append(f"• [{ts}] {acum[n_punto]['Estamento']} - {acum[n_punto]['Punto']}: Oficio judicial detectado.")
 
     df_res = pd.DataFrame(list(acum.values()))
     if not df_res.empty:
+        # Regla operacional opcional: en SENAN sumar 1 conductor por cada vehículo verificado
+        if sumar_conductor_senan:
+            mask_sn = df_res["Estamento"] == "SENAN"
+            df_res.loc[mask_sn, "Personas"] = df_res.loc[mask_sn, "Personas"] + df_res.loc[mask_sn, "Vehiculos"]
         df_res["Total_Verif"] = df_res["Personas"] + df_res["Vehiculos"]
         df_res = df_res.sort_values("N")
-    return df_res, novedades_detectadas
+
+    stats = {"descartados_hora": descartados_hora, "descartados_dup": descartados_dup, "total_bloques": len(mensajes)}
+    return df_res, novedades_detectadas, stats
 
 
 # ==============================================================================
@@ -478,7 +599,7 @@ with col_hdr:
         """
         <div class="header-box">
             <div class="header-title">🛡️ OPERACIÓN VÉRTICE 2 — TABLERO EJECUTIVO C.O.N.</div>
-            <div class="header-sub">Centro de Operación Nacional · Modo Autónomo con Carga de PDF, Word y Chat</div>
+            <div class="header-sub">Centro de Operación Nacional · Modo Autónomo con Carga Inteligente de PDF, Word y Chat</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -662,7 +783,6 @@ with tab_tablero:
         st.markdown(f'<div class="novedad-box">{texto_nov}</div>', unsafe_allow_html=True)
         st.markdown("</div>", unsafe_allow_html=True)
 
-    # Mapa compatible con Plotly 6+ (scatter_map) y Plotly 5 (scatter_mapbox)
     st.markdown('<div class="section-panel"><div class="panel-title">Despliegue Territorial — Puntos de Control</div>', unsafe_allow_html=True)
     df_map = df_cn_f.merge(df_rp[["N", f"{pref}_Verif", f"{pref}_Infracciones", f"{pref}_Gruas"]], on="N", how="left").dropna(subset=["Latitud", "Longitud"])
     df_map["Verif_Size"] = df_map[f"{pref}_Verif"].fillna(0).clip(lower=10)
@@ -683,25 +803,31 @@ with tab_tablero:
     st.markdown("</div>", unsafe_allow_html=True)
 
 # ------------------------------------------------------------------------------
-# TAB 2: CARGAR PDF / WORD / CHAT
+# TAB 2: CARGAR PDF / WORD / CHAT (CON SELECTOR DE HORA Y 4 REGLAS CORREGIDAS)
 # ------------------------------------------------------------------------------
 with tab_cargar:
     st.subheader("📥 Cargar Reportes desde PDF, Word (.docx) o Chat Pegado")
-    c_in1, c_in2 = st.columns([1.2, 1])
+    c_in1, c_in2, c_in3 = st.columns([1, 1, 1.2])
     with c_in1:
-        corte_dest = st.selectbox("¿En qué corte deseas cargar estos datos?", ["H+6", "H+12", "H+18", "H+24"], index=1)
+        corte_dest = st.selectbox("Corte destino:", ["H+6", "H+12", "H+18", "H+24"], index=1)
     with c_in2:
+        hora_min_sel = st.selectbox(
+            "Hora mínima a procesar (24h):",
+            ["00:00", "06:00", "12:00", "13:32", "15:33", "18:00"],
+            index=2,
+            help="Descarta automáticamente mensajes anteriores a esta hora para no duplicar cortes previos.",
+        )
+    with c_in3:
         modo_carga = st.radio("Modo de actualización:", ["Sumar a lo existente", "Reemplazar el corte"], horizontal=True)
 
-    archivo_subido = st.file_uploader(
-        "Sube tu archivo de reporte (PDF, Word .docx o TXT)",
-        type=["pdf", "docx", "txt"],
-    )
-    chat_pegado = st.text_area(
-        "O pega aquí directamente los mensajes del chat:",
-        height=180,
-        placeholder="Pega aquí los bloques BO-XX del chat operativo...",
-    )
+    c_opt1, c_opt2 = st.columns(2)
+    with c_opt1:
+        chk_res_manana = st.checkbox("Excluir resúmenes tardíos de la mañana (06:00–11:30)", value=True)
+    with c_opt2:
+        chk_senan_cond = st.checkbox("Aplicar regla SENAN (+1 conductor por cada vehículo)", value=True)
+
+    archivo_subido = st.file_uploader("Sube tu archivo de reporte (PDF, Word .docx o TXT)", type=["pdf", "docx", "txt"])
+    chat_pegado = st.text_area("O pega aquí directamente los mensajes del chat:", height=160, placeholder="Pega aquí los bloques BO-XX del chat operativo...")
 
     if st.button("🔍 Analizar y Previsualizar Datos", type="primary"):
         texto_total = ""
@@ -716,20 +842,30 @@ with tab_cargar:
         if not texto_total.strip():
             st.warning("Sube un archivo (PDF/Word/TXT) o pega texto del chat antes de analizar.")
         else:
-            df_det, novs_det = analizar_texto_chat(texto_total, st.session_state.df_rp)
+            df_det, novs_det, stats_det = analizar_texto_chat(
+                texto_total,
+                st.session_state.df_rp,
+                hora_min_str=hora_min_sel,
+                excluir_resumen_manana=chk_res_manana,
+                sumar_conductor_senan=chk_senan_cond,
+            )
             st.session_state["preview_df"] = df_det
             st.session_state["preview_novs"] = novs_det
+            st.session_state["preview_stats"] = stats_det
             st.session_state["preview_corte"] = corte_dest
             st.session_state["preview_modo"] = modo_carga
 
     if "preview_df" in st.session_state and not st.session_state["preview_df"].empty:
         df_prev = st.session_state["preview_df"]
+        st_info = st.session_state.get("preview_stats", {})
         st.success(
             f"Detectados **{len(df_prev)} puntos** · "
             f"**{int(df_prev['Total_Verif'].sum()):,}** verificaciones "
             f"({int(df_prev['Personas'].sum()):,} pers. / {int(df_prev['Vehiculos'].sum()):,} veh.) · "
             f"**{int(df_prev['Infracciones'].sum())}** infracciones · "
-            f"**{int(df_prev['Gruas'].sum())}** grúas"
+            f"**{int(df_prev['Gruas'].sum())}** grúas · "
+            f"**{int(df_prev['Acciones'].sum())}** oficios | "
+            f"Depurados: {st_info.get('descartados_hora', 0)} por hora, {st_info.get('descartados_dup', 0)} duplicados"
         )
         st.dataframe(df_prev, use_container_width=True, hide_index=True)
 
@@ -752,9 +888,10 @@ with tab_cargar:
                     rp_upd.loc[idx, f"{c_dst}_Verif"] += int(r["Total_Verif"])
                     rp_upd.loc[idx, f"{c_dst}_Infracciones"] += int(r["Infracciones"])
                     rp_upd.loc[idx, f"{c_dst}_Gruas"] += int(r["Gruas"])
-                    rp_upd.loc[idx, f"{c_dst}_Accion_Cant"] += int(r["Acciones"])
+                    if int(r["Acciones"]) > 0:
+                        rp_upd.loc[idx, f"{c_dst}_Accion_Tipo"] = "Persona solicitada"
+                        rp_upd.loc[idx, f"{c_dst}_Accion_Cant"] += int(r["Acciones"])
 
-            # Actualizar tabla Personas vs Vehículos por estamento
             for est_key, col_p, col_v in [
                 ("PN", "PN_Pers", "PN_Veh"),
                 ("SENAN", "SENAN_Pers", "SENAN_Veh"),
