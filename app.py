@@ -1,8 +1,19 @@
 import io
+import re
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
+
+try:
+    import pypdf
+except ImportError:
+    pypdf = None
+
+try:
+    import docx
+except ImportError:
+    docx = None
 
 # ==============================================================================
 # CONFIGURACIÓN DE PÁGINA Y TEMA VISUAL (AZUL OSCURO / CIAN NEÓN — C.O.N.)
@@ -121,7 +132,6 @@ st.markdown(
 
 # ==============================================================================
 # BASE DE DATOS INICIAL INTEGRADA (OPERACIÓN VÉRTICE 2 — 04/12/2026)
-# SIN DEPENDENCIA DE GOOGLE DRIVE NI SECRETS
 # ==============================================================================
 BASE_PUNTOS = [
     (1, 'Bocas del Toro', 'Changuinola (Puente sobre el Río Changuinola)', 9.43, -82.52, 'Instalado', 'PN', 8, 0, 0, 0, 0, 0, '', 0, 0, 0, '', 0, 0, '', 0, 0, 0, '', 0),
@@ -220,6 +230,20 @@ PV_INICIAL = pd.DataFrame(
 )
 
 
+
+# Mapeo oficial de código BO-XX del chat al N.º exacto de Resultados por punto
+BO_TO_N = {
+    "BO-1": 1, "BO-2": 2, "BO-3": 3, "BO-4": 5, "BO-5": 4, "BO-6": 6,
+    "BO-7": 7, "BO-8": 8, "BO-9": 9, "BO-10": 10, "BO-11": 11, "BO-12": 12,
+    "BO-13": 13, "BO-14": 14, "BO-15": 15, "BO-16": 16, "BO-17": 17, "BO-18": 18,
+    "BO-19": 19, "BO-20": 20, "BO-21": 21, "BO-22": 22, "BO-23": 23, "BO-24": 24,
+    "BO-25": 25, "BO-26": 26, "BO-27": 27, "BO-28": 28, "BO-29": 29, "BO-30": 30,
+    "BO-35": 37, "BO-38": 40, "BO-39": 41, "BO-44": 46, "BO-46": 48,
+    "BO-51": 53, "BO-52": 54, "BO-53": 55, "BO-54": 56, "BO-56": 58,
+    "BO-58": 60, "BO-59": 61, "BO-60": 62, "BO-61": 63, "BO-62": 32, "BO-63": 31,
+}
+
+
 def init_dataframes():
     cn_cols = [
         "N", "Provincia", "Punto", "Latitud", "Longitud", "Condicion", "Estamento",
@@ -315,6 +339,137 @@ def obtener_pv(df_pv: pd.DataFrame, corte: str) -> dict:
 
 
 # ==============================================================================
+# PARSER AUTOMÁTICO DE PDF / WORD / CHAT (CON DEPURACIÓN DE DUPLICADOS)
+# ==============================================================================
+def extraer_texto_archivo(uploaded_file) -> str:
+    nombre = uploaded_file.name.lower()
+    if nombre.endswith(".pdf"):
+        if pypdf is None:
+            raise RuntimeError("Falta instalar 'pypdf' en requirements.txt")
+        reader = pypdf.PdfReader(uploaded_file)
+        return "\n".join((p.extract_text() or "") for p in reader.pages)
+    if nombre.endswith(".docx"):
+        if docx is None:
+            raise RuntimeError("Falta instalar 'python-docx' en requirements.txt")
+        doc = docx.Document(uploaded_file)
+        return "\n".join(p.text for p in doc.paragraphs)
+    return uploaded_file.read().decode("utf-8", errors="replace")
+
+
+def analizar_texto_chat(texto: str, df_rp_ref: pd.DataFrame):
+    # Cortar sección repetida de alertas filtradas al final del PDF ("Tomar foto")
+    if "Tomar foto" in texto:
+        texto = texto.split("Tomar foto")[0]
+
+    ts_pat = re.compile(r"(\d{1,2}/\d{1,2}/\d{2,4},\s*\d{1,2}:\d{2}\s*[ap]\.\s*m\.)")
+    tokens = ts_pat.split(texto)
+
+    bloques = []
+    if len(tokens) > 2:
+        for i in range(0, len(tokens) - 1, 2):
+            body = re.sub(r"\s+", " ", tokens[i]).strip()
+            ts = tokens[i + 1].strip()
+            if len(body) >= 35:
+                bloques.append((ts, body))
+    else:
+        # Si el usuario pegó mensajes sin timestamps de Kronos, dividir por BO-XX
+        partes = re.split(r"(?=BO-\d+)", texto)
+        for p in partes:
+            body = re.sub(r"\s+", " ", p).strip()
+            if len(body) >= 35:
+                bloques.append(("Chat pegado", body))
+
+    vistos_firma = set()
+    cips_por_bo = {}
+    acum = {}
+    novedades_detectadas = []
+    ref_map = {int(r["N"]): (r["Punto"], r["Estamento"]) for _, r in df_rp_ref.iterrows()}
+
+    for ts, body in bloques:
+        m_bo = re.search(r"BO-(\d+)", body[:150])
+        if not m_bo:
+            continue
+        bo_code = f"BO-{m_bo.group(1)}"
+        n_punto = BO_TO_N.get(bo_code)
+        if not n_punto:
+            continue
+
+        # Evitar envíos duplicados idénticos
+        firma = (bo_code, body[:180].lower())
+        if firma in vistos_firma:
+            continue
+        vistos_firma.add(firma)
+
+        if n_punto not in acum:
+            punto_nom, est_nom = ref_map.get(n_punto, (bo_code, "PN"))
+            acum[n_punto] = {
+                "N": n_punto,
+                "BO": bo_code,
+                "Punto": punto_nom,
+                "Estamento": est_nom,
+                "Personas": 0,
+                "Vehiculos": 0,
+                "Infracciones": 0,
+                "Gruas": 0,
+                "Acciones": 0,
+            }
+
+        bl = body.lower()
+
+        # 1. Verificación individual por CIP / Pasaporte (ej. Chepo / Tanara / Metetí)
+        if ("persona verificada" in bl or "verificacion por pda" in bl) and not re.search(r"personas?\s*[:\.]*\s*\*?\s*\d{2,}", bl):
+            m_id = re.search(r"(?:c\.?\s*i\.?\s*p\.?|pasaporte|c[eé]dula)\*?\s*:?\s*\*?\s*([A-Z0-9\-]{4,16})", body, re.I)
+            pid = m_id.group(1).strip().upper() if m_id else f"{ts}_{body[:40]}"
+            cips_por_bo.setdefault(n_punto, set())
+            if pid not in cips_por_bo[n_punto]:
+                cips_por_bo[n_punto].add(pid)
+                acum[n_punto]["Personas"] += 1
+        else:
+            # 2. Reportes con cantidades numéricas
+            m_pers = re.search(r"(?:total de personas verificadas|personas?\s*verificadas?|verificaci[oó]n\s*de\s*personas?|personas?)\s*[:\.\-\*\(]*\s*(\d+)", bl)
+            if not m_pers:
+                m_pers = re.search(r"(\d+)\s*personas?\s*(?:verificad|pda)", bl)
+            if m_pers:
+                acum[n_punto]["Personas"] += int(m_pers.group(1))
+
+            veh_sum = 0
+            for pat in [
+                r"(?:total de veh[ií]culos verificados|veh[ií]culos?\s*(?:particulares|verificados|nacionales)?|verificaci[oó]n\s*(?:de\s*)?veh[ií]culos?)\s*[:\.\-\*\(]*\s*(\d+)",
+                r"taxis?\s*[:\.\-\*\(]*\s*(\d+)",
+                r"(?:total de motos verificadas|motos?|motocicletas?)\s*[:\.\-\*\(]*\s*(\d+)",
+                r"buses?\s*[:\.\-\*\(]*\s*(\d+)",
+            ]:
+                for m in re.finditer(pat, bl):
+                    val = int(m.group(1))
+                    if val < 5000:
+                        veh_sum += val
+            acum[n_punto]["Vehiculos"] += veh_sum
+
+        # 3. Infracciones / Boletas
+        m_inf = re.search(r"infracciones?\s*(?:de\s*tr[aá]nsito)?\s*[:\.\-\*\(]*\s*(\d+)", bl)
+        if m_inf:
+            acum[n_punto]["Infracciones"] += int(m_inf.group(1))
+        elif ("boleta" in bl or "infracci" in bl or "sancionad" in bl) and "00" not in bl[:200]:
+            acum[n_punto]["Infracciones"] += 1
+
+        # 4. Grúas / Remolcados
+        if "grúa" in bl or "grua" in bl or "remolcad" in bl or "removido" in bl:
+            acum[n_punto]["Gruas"] += 1
+            novedades_detectadas.append(f"• [{ts}] {acum[n_punto]['Estamento']} - {acum[n_punto]['Punto']}: Vehículo removido en grúa.")
+
+        # 5. Oficios de captura / conducción
+        if ("oficio de captura" in bl or "oficio de conducci" in bl) and "00 oficio" not in bl:
+            acum[n_punto]["Acciones"] += 1
+            novedades_detectadas.append(f"• [{ts}] {acum[n_punto]['Estamento']} - {acum[n_punto]['Punto']}: Oficio judicial detectado.")
+
+    df_res = pd.DataFrame(list(acum.values()))
+    if not df_res.empty:
+        df_res["Total_Verif"] = df_res["Personas"] + df_res["Vehiculos"]
+        df_res = df_res.sort_values("N")
+    return df_res, novedades_detectadas
+
+
+# ==============================================================================
 # ENCABEZADO Y SELECTORES
 # ==============================================================================
 col_hdr, col_rst = st.columns([6, 1])
@@ -323,7 +478,7 @@ with col_hdr:
         """
         <div class="header-box">
             <div class="header-title">🛡️ OPERACIÓN VÉRTICE 2 — TABLERO EJECUTIVO C.O.N.</div>
-            <div class="header-sub">Centro de Operación Nacional · Modo Autónomo Editable (sin dependencia de Google Drive)</div>
+            <div class="header-sub">Centro de Operación Nacional · Modo Autónomo con Carga de PDF, Word y Chat</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -357,9 +512,10 @@ df_cn_f = df_cn if est_sel == "Todos" else df_cn[df_cn["Estamento"] == est_sel]
 df_rp_f = df_rp if est_sel == "Todos" else df_rp[df_rp["Estamento"] == est_sel]
 pref = "24H" if corte_sel == "Consolidado 24 h" else corte_sel
 
-tab_tablero, tab_puntos, tab_cuadro, tab_novedades = st.tabs(
+tab_tablero, tab_cargar, tab_puntos, tab_cuadro, tab_novedades = st.tabs(
     [
         "📊 Tablero Ejecutivo",
+        "📥 Cargar PDF / Word / Chat",
         "📍 Resultados por Punto (Editable)",
         "🗺️ Cuadro Nacional (Editable)",
         "📝 Novedades y Desglose P/V (Editable)",
@@ -482,12 +638,18 @@ with tab_tablero:
         with c_t1:
             st.markdown('<div class="section-panel"><div class="panel-title">Acciones Policiales por Tipo</div>', unsafe_allow_html=True)
             df_acc_t = agrupar_tipos(df_rp_f, corte_sel, "Accion")
-            st.dataframe(df_acc_t, use_container_width=True, hide_index=True) if not df_acc_t.empty else st.caption("Sin registros en este filtro.")
+            if not df_acc_t.empty:
+                st.dataframe(df_acc_t, use_container_width=True, hide_index=True)
+            else:
+                st.caption("Sin registros en este filtro.")
             st.markdown("</div>", unsafe_allow_html=True)
         with c_t2:
             st.markdown('<div class="section-panel"><div class="panel-title">Incidentes por Tipo</div>', unsafe_allow_html=True)
             df_inc_t = agrupar_tipos(df_rp_f, corte_sel, "Incidente")
-            st.dataframe(df_inc_t, use_container_width=True, hide_index=True) if not df_inc_t.empty else st.caption("Sin registros en este filtro.")
+            if not df_inc_t.empty:
+                st.dataframe(df_inc_t, use_container_width=True, hide_index=True)
+            else:
+                st.caption("Sin registros en este filtro.")
             st.markdown("</div>", unsafe_allow_html=True)
 
     with col_der:
@@ -500,23 +662,121 @@ with tab_tablero:
         st.markdown(f'<div class="novedad-box">{texto_nov}</div>', unsafe_allow_html=True)
         st.markdown("</div>", unsafe_allow_html=True)
 
+    # Mapa compatible con Plotly 6+ (scatter_map) y Plotly 5 (scatter_mapbox)
     st.markdown('<div class="section-panel"><div class="panel-title">Despliegue Territorial — Puntos de Control</div>', unsafe_allow_html=True)
     df_map = df_cn_f.merge(df_rp[["N", f"{pref}_Verif", f"{pref}_Infracciones", f"{pref}_Gruas"]], on="N", how="left").dropna(subset=["Latitud", "Longitud"])
     df_map["Verif_Size"] = df_map[f"{pref}_Verif"].fillna(0).clip(lower=10)
     if not df_map.empty:
-        fig_map = px.scatter_mapbox(
-            df_map, lat="Latitud", lon="Longitud", color="Estamento", size="Verif_Size", size_max=22,
+        map_kwargs = dict(
+            lat="Latitud", lon="Longitud", color="Estamento", size="Verif_Size", size_max=22,
             hover_name="Punto",
             hover_data={"Provincia": True, "Condicion": True, "Total_Personal": True, f"{pref}_Verif": True, f"{pref}_Infracciones": True, f"{pref}_Gruas": True, "Latitud": False, "Longitud": False, "Verif_Size": False},
             color_discrete_map={"PN": "#3B82F6", "SENAN": "#00D4FF", "SENAFRONT": "#10B981"},
-            zoom=6.4, center={"lat": 8.65, "lon": -80.1}, mapbox_style="carto-darkmatter", height=420,
+            zoom=6.4, center={"lat": 8.65, "lon": -80.1}, height=420,
         )
+        if hasattr(px, "scatter_map"):
+            fig_map = px.scatter_map(df_map, map_style="carto-darkmatter", **map_kwargs)
+        else:
+            fig_map = px.scatter_mapbox(df_map, mapbox_style="carto-darkmatter", **map_kwargs)
         fig_map.update_layout(margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor="rgba(0,0,0,0)", font=dict(color="#E2E8F0"), uirevision="mapa_vertice_fijo")
         st.plotly_chart(fig_map, use_container_width=True)
     st.markdown("</div>", unsafe_allow_html=True)
 
 # ------------------------------------------------------------------------------
-# TAB 2: RESULTADOS POR PUNTO (EDITABLE EN VIVO)
+# TAB 2: CARGAR PDF / WORD / CHAT
+# ------------------------------------------------------------------------------
+with tab_cargar:
+    st.subheader("📥 Cargar Reportes desde PDF, Word (.docx) o Chat Pegado")
+    c_in1, c_in2 = st.columns([1.2, 1])
+    with c_in1:
+        corte_dest = st.selectbox("¿En qué corte deseas cargar estos datos?", ["H+6", "H+12", "H+18", "H+24"], index=1)
+    with c_in2:
+        modo_carga = st.radio("Modo de actualización:", ["Sumar a lo existente", "Reemplazar el corte"], horizontal=True)
+
+    archivo_subido = st.file_uploader(
+        "Sube tu archivo de reporte (PDF, Word .docx o TXT)",
+        type=["pdf", "docx", "txt"],
+    )
+    chat_pegado = st.text_area(
+        "O pega aquí directamente los mensajes del chat:",
+        height=180,
+        placeholder="Pega aquí los bloques BO-XX del chat operativo...",
+    )
+
+    if st.button("🔍 Analizar y Previsualizar Datos", type="primary"):
+        texto_total = ""
+        if archivo_subido is not None:
+            try:
+                texto_total += extraer_texto_archivo(archivo_subido) + "\n"
+            except Exception as exc:
+                st.error(f"Error al leer el archivo: {exc}")
+        if chat_pegado.strip():
+            texto_total += chat_pegado.strip()
+
+        if not texto_total.strip():
+            st.warning("Sube un archivo (PDF/Word/TXT) o pega texto del chat antes de analizar.")
+        else:
+            df_det, novs_det = analizar_texto_chat(texto_total, st.session_state.df_rp)
+            st.session_state["preview_df"] = df_det
+            st.session_state["preview_novs"] = novs_det
+            st.session_state["preview_corte"] = corte_dest
+            st.session_state["preview_modo"] = modo_carga
+
+    if "preview_df" in st.session_state and not st.session_state["preview_df"].empty:
+        df_prev = st.session_state["preview_df"]
+        st.success(
+            f"Detectados **{len(df_prev)} puntos** · "
+            f"**{int(df_prev['Total_Verif'].sum()):,}** verificaciones "
+            f"({int(df_prev['Personas'].sum()):,} pers. / {int(df_prev['Vehiculos'].sum()):,} veh.) · "
+            f"**{int(df_prev['Infracciones'].sum())}** infracciones · "
+            f"**{int(df_prev['Gruas'].sum())}** grúas"
+        )
+        st.dataframe(df_prev, use_container_width=True, hide_index=True)
+
+        if st.button("✅ Aplicar estos resultados al Tablero", type="primary"):
+            c_dst = st.session_state["preview_corte"]
+            m_dst = st.session_state["preview_modo"]
+            rp_upd = st.session_state.df_rp.copy()
+            pv_upd = st.session_state.df_pv.copy()
+
+            if m_dst == "Reemplazar el corte":
+                rp_upd[f"{c_dst}_Verif"] = 0
+                rp_upd[f"{c_dst}_Infracciones"] = 0
+                rp_upd[f"{c_dst}_Gruas"] = 0
+                rp_upd[f"{c_dst}_Accion_Cant"] = 0
+                pv_upd.loc[pv_upd["Corte"] == c_dst, ["PN_Pers", "PN_Veh", "SENAN_Pers", "SENAN_Veh", "SNF_Pers", "SNF_Veh"]] = 0
+
+            for _, r in df_prev.iterrows():
+                idx = rp_upd.index[rp_upd["N"] == r["N"]]
+                if len(idx) > 0:
+                    rp_upd.loc[idx, f"{c_dst}_Verif"] += int(r["Total_Verif"])
+                    rp_upd.loc[idx, f"{c_dst}_Infracciones"] += int(r["Infracciones"])
+                    rp_upd.loc[idx, f"{c_dst}_Gruas"] += int(r["Gruas"])
+                    rp_upd.loc[idx, f"{c_dst}_Accion_Cant"] += int(r["Acciones"])
+
+            # Actualizar tabla Personas vs Vehículos por estamento
+            for est_key, col_p, col_v in [
+                ("PN", "PN_Pers", "PN_Veh"),
+                ("SENAN", "SENAN_Pers", "SENAN_Veh"),
+                ("SENAFRONT", "SNF_Pers", "SNF_Veh"),
+            ]:
+                sub_e = df_prev[df_prev["Estamento"] == est_key]
+                pv_upd.loc[pv_upd["Corte"] == c_dst, col_p] += int(sub_e["Personas"].sum())
+                pv_upd.loc[pv_upd["Corte"] == c_dst, col_v] += int(sub_e["Vehiculos"].sum())
+
+            if st.session_state.get("preview_novs"):
+                prev_txt = st.session_state.nov_dict.get(c_dst, "").strip()
+                add_txt = "\n".join(st.session_state["preview_novs"])
+                st.session_state.nov_dict[c_dst] = (prev_txt + "\n" + add_txt).strip() if prev_txt else add_txt
+
+            st.session_state.df_rp = rp_upd
+            st.session_state.df_pv = pv_upd
+            del st.session_state["preview_df"]
+            st.success(f"Datos aplicados correctamente al corte {c_dst}.")
+            st.rerun()
+
+# ------------------------------------------------------------------------------
+# TAB 3: RESULTADOS POR PUNTO (EDITABLE EN VIVO)
 # ------------------------------------------------------------------------------
 with tab_puntos:
     corte_edit = st.radio("Selecciona el corte a editar:", ["H+6", "H+12", "H+18", "H+24"], horizontal=True, index=1)
@@ -543,7 +803,7 @@ with tab_puntos:
     st.download_button("📥 Exportar toda la base a Excel (.xlsx)", data=buf.getvalue(), file_name="Operacion_Vertice_2_Backup.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 # ------------------------------------------------------------------------------
-# TAB 3: CUADRO NACIONAL (EDITABLE EN VIVO)
+# TAB 4: CUADRO NACIONAL (EDITABLE EN VIVO)
 # ------------------------------------------------------------------------------
 with tab_cuadro:
     st.caption("Edita Condición (Instalado / No instalado) o cantidades de personal y guarda para recalcular el Tablero.")
@@ -564,7 +824,7 @@ with tab_cuadro:
         st.rerun()
 
 # ------------------------------------------------------------------------------
-# TAB 4: NOVEDADES Y DESGLOSE PERSONAS / VEHÍCULOS (EDITABLE EN VIVO)
+# TAB 5: NOVEDADES Y DESGLOSE PERSONAS / VEHÍCULOS (EDITABLE EN VIVO)
 # ------------------------------------------------------------------------------
 with tab_novedades:
     st.subheader("Desglose Personas vs. Vehículos por Corte")
