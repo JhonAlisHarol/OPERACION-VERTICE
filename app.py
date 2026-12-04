@@ -1,770 +1,833 @@
-import re
 import io
-import hashlib
-from datetime import datetime
 import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
-import openpyxl
-from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
-from openpyxl.formatting.rule import CellIsRule
+import gspread
+from google.oauth2.service_account import Credentials
 
 # ==============================================================================
-# CONFIGURACIÓN DE PÁGINA — CON-C5 PANAMÁ (MINSEG)
+# CONFIGURACIÓN DE PÁGINA Y TEMA VISUAL (AZUL OSCURO / CIAN NEÓN — C.O.N.)
 # ==============================================================================
 st.set_page_config(
-    page_title="CONSOLIDADO 24 HORAS — Operación Vértice | CON-C5",
+    page_title="Operación Vértice 2 — Tablero Ejecutivo C.O.N.",
     page_icon="🛡️",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="collapsed",
 )
 
-# ==============================================================================
-# VALORES BASE AUDITADOS (SIN DUPLICADOS 108 / 12 — 24 HORAS)
-# ==============================================================================
-BASE_VALORES = {
-    "Consolidado": {
-        "oficios": 14,
-        "infracciones": 136,
-        "gruas": 3,
-        "faltas_admin": 7,
-        "personas": 4009,
-        "vehiculos": 2738,
-        "otras": 0,
-    },
-    "Corte 1 (06:00-11:59)": {
-        "oficios": 3,
-        "infracciones": 14,
-        "gruas": 0,
-        "faltas_admin": 0,
-        "personas": 0,
-        "vehiculos": 0,
-        "otras": 0,
-    },
-    "Corte 2 (12:00-17:25)": {
-        "oficios": 4,
-        "infracciones": 62,
-        "gruas": 2,
-        "faltas_admin": 5,
-        "personas": 2268,
-        "vehiculos": 1741,
-        "otras": 0,
-    },
-    "Corte 3 (17:26-23:59)": {
-        "oficios": 6,
-        "infracciones": 54,
-        "gruas": 1,
-        "faltas_admin": 2,
-        "personas": 1528,
-        "vehiculos": 852,
-        "otras": 0,
-    },
-    "Corte 4 (00:00-06:00)": {
-        "oficios": 1,
-        "infracciones": 6,
-        "gruas": 0,
-        "faltas_admin": 0,
-        "personas": 213,
-        "vehiculos": 145,
-        "otras": 0,
-    },
-}
+st.markdown(
+    """
+    <style>
+        .stApp {
+            background: linear-gradient(180deg, #071124 0%, #0B1930 100%);
+            color: #E2E8F0;
+        }
+        .header-box {
+            background: linear-gradient(90deg, #0D213F 0%, #112B52 60%, #0A1B36 100%);
+            border: 1px solid #00D4FF55;
+            border-left: 5px solid #00D4FF;
+            border-radius: 10px;
+            padding: 16px 22px;
+            margin-bottom: 18px;
+            box-shadow: 0 4px 18px rgba(0, 212, 255, 0.12);
+        }
+        .header-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: #FFFFFF;
+            letter-spacing: 0.6px;
+            margin: 0;
+        }
+        .header-sub {
+            font-size: 13px;
+            color: #93C5FD;
+            margin-top: 4px;
+        }
+        .kpi-card {
+            background: linear-gradient(145deg, #0E2240 0%, #09172E 100%);
+            border: 1px solid #1E3A5F;
+            border-top: 3px solid #00D4FF;
+            border-radius: 10px;
+            padding: 14px 12px;
+            text-align: center;
+            height: 100%;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+        }
+        .kpi-card-warn {
+            border-top: 3px solid #F59E0B;
+        }
+        .kpi-card-alert {
+            border-top: 3px solid #EF4444;
+        }
+        .kpi-card-green {
+            border-top: 3px solid #10B981;
+        }
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: #FFFFFF;
+            line-height: 1.1;
+            margin-bottom: 4px;
+        }
+        .kpi-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: #38BDF8;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+        }
+        .kpi-sub {
+            font-size: 11px;
+            color: #CBD5E1;
+            line-height: 1.35;
+            background: rgba(2, 10, 24, 0.45);
+            border-radius: 6px;
+            padding: 6px 6px;
+            border: 1px solid #1E3A5F88;
+        }
+        .section-panel {
+            background: #0C1C36;
+            border: 1px solid #1E3A5F;
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .panel-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #00D4FF;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            border-bottom: 1px solid #1E3A5F;
+            padding-bottom: 6px;
+            margin-bottom: 12px;
+        }
+        .novedad-box {
+            background: #071326;
+            border-left: 3px solid #00D4FF;
+            border-radius: 6px;
+            padding: 12px 14px;
+            font-size: 13px;
+            line-height: 1.55;
+            color: #E2E8F0;
+            white-space: pre-wrap;
+        }
+        div[data-testid="stTabs"] button {
+            color: #93C5FD;
+            font-weight: 600;
+        }
+        div[data-testid="stTabs"] button[aria-selected="true"] {
+            color: #00D4FF !important;
+            border-bottom-color: #00D4FF !important;
+        }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
-CORTES_ORDEN = [
-    "Corte 1 (06:00-11:59)",
-    "Corte 2 (12:00-17:25)",
-    "Corte 3 (17:26-23:59)",
-    "Corte 4 (00:00-06:00)"
+
+# ==============================================================================
+# CONEXIÓN A GOOGLE SHEETS (CON CACHÉ PARA EVITAR ERROR 429)
+# ==============================================================================
+SCOPES = [
+    "https://www.googleapis.com/auth/spreadsheets.readonly",
+    "https://www.googleapis.com/auth/drive.readonly",
 ]
 
-SENAFRONT_BOS = {
-    "BO-4", "BO-5", "BO-6", "BO-11", "BO-15", "BO-53", "BO-54", "BO-59", "BO-60", "BO-61"
-}
 
-def extraer_texto_archivos(archivos_subidos) -> str:
-    if not archivos_subidos:
-        return ""
-    partes = []
-    for f in archivos_subidos:
-        nombre = (f.name or "").lower()
-        raw = f.getvalue()
-        if nombre.endswith(".pdf"):
-            try:
-                import pypdf
-                reader = pypdf.PdfReader(io.BytesIO(raw))
-                for pg in reader.pages:
-                    t = pg.extract_text() or ""
-                    if t.strip():
-                        partes.append(t)
-            except Exception as e:
-                partes.append(f"[Error leyendo PDF {f.name}: {e}]")
-        elif nombre.endswith(".docx"):
-            try:
-                import docx
-                doc = docx.Document(io.BytesIO(raw))
-                for p in doc.paragraphs:
-                    if p.text.strip():
-                        partes.append(p.text)
-                for tbl in doc.tables:
-                    for row in tbl.rows:
-                        partes.append(" | ".join(cell.text.strip() for cell in row.cells if cell.text.strip()))
-            except Exception as e:
-                partes.append(f"[Error leyendo DOCX {f.name}: {e}]")
-        elif nombre.endswith(".xlsx") or nombre.endswith(".xls"):
-            try:
-                xls = pd.ExcelFile(io.BytesIO(raw))
-                for sh in xls.sheet_names:
-                    df_s = pd.read_excel(xls, sheet_name=sh)
-                    partes.append(f"--- HOJA: {sh} ---")
-                    partes.append(df_s.fillna("").to_string(index=False))
-            except Exception as e:
-                partes.append(f"[Error leyendo Excel {f.name}: {e}]")
-        elif nombre.endswith(".csv"):
-            try:
-                df_c = pd.read_csv(io.BytesIO(raw))
-                partes.append(df_c.fillna("").to_string(index=False))
-            except Exception:
-                partes.append(raw.decode("utf-8", errors="ignore"))
-        else:
-            partes.append(raw.decode("utf-8", errors="ignore"))
-    return "\n".join(partes)
+@st.cache_resource
+def get_gspread_client():
+    creds_dict = dict(st.secrets["gcp_service_account"])
+    creds = Credentials.from_service_account_info(creds_dict, scopes=SCOPES)
+    return gspread.authorize(creds)
 
-def detectar_institucion(bo_code: str, texto: str) -> str:
-    t_up = texto.upper()
-    if any(k in t_up for k in ["SENAFRONT", "CENTINELAS DE LA PATRIA", "BRIGADA", "BRIOCC", "B.G.M.Q.V", "BACTA"]):
-        return "SENAFRONT"
-    if any(k in t_up for k in ["POLICIA NACIONAL", "POLICÍA NACIONAL", "DIOS Y PATRIA", "ZONA DE POLIC", "ZONA POLICIAL"]):
-        return "Policía Nacional"
-    if bo_code in SENAFRONT_BOS:
-        return "SENAFRONT"
-    return "Policía Nacional"
 
-def detectar_corte(texto: str) -> str:
-    t_up = texto.upper()
-    m_mil = re.search(r"\b(\d{2})(\d{2})(\d{2})NOV\d{2,4}\b", t_up)
-    if m_mil:
-        dia, hh, mm = int(m_mil.group(1)), int(m_mil.group(2)), int(m_mil.group(3))
-        mins = hh * 60 + mm
-        if dia >= 19 and mins <= 360:
-            return "Corte 4 (00:00-06:00)"
-        if mins < 720:
-            return "Corte 1 (06:00-11:59)"
-        elif mins <= 1045:
-            return "Corte 2 (12:00-17:25)"
-        else:
-            return "Corte 3 (17:26-23:59)"
-
-    m_hm = re.search(r"(?:HORA[S]?:?|A LAS)\s*(\d{1,2}):(\d{2})", t_up)
-    if m_hm:
-        hh, mm = int(m_hm.group(1)), int(m_hm.group(2))
-        if ("P.M." in t_up or "PM" in t_up) and hh < 12:
-            hh += 12
-        mins = hh * 60 + mm
-        if mins <= 360:
-            return "Corte 4 (00:00-06:00)"
-        elif mins < 720:
-            return "Corte 1 (06:00-11:59)"
-        elif mins <= 1045:
-            return "Corte 2 (12:00-17:25)"
-        else:
-            return "Corte 3 (17:26-23:59)"
-
-    if "BUENOS DIAS" in t_up or "BUENOS DÍAS" in t_up:
-        return "Corte 4 (00:00-06:00)"
-    if "BUENAS NOCHES" in t_up:
-        return "Corte 3 (17:26-23:59)"
-    return "Corte 2 (12:00-17:25)"
-
-def enmascarar_identificadores(texto_up: str) -> str:
-    s = re.sub(r"\b\d{2}\d{2}\d{2}NOV\d{2,4}\b", " [TS] ", texto_up)
-    s = re.sub(r"\b\d{1,2}/\d{1,2}/\d{2,4}\b", " [FECHA] ", s)
-    s = re.sub(r"\b\d{1,2}:\d{2}(?:\s*(?:A\.?M\.?|P\.?M\.?|HRS?))?\b", " [HORA] ", s)
-    s = re.sub(r"B/\.?\s*\d+(?:\.\d{1,2})?", " [MONTO] ", s)
-    s = re.sub(r"\b(?:[A-Z]-)?\d{1,2}-\d{3,5}-\d{3,5}\b", " [ID] ", s)
-    s = re.sub(r"(?:ART[ÍI]CULO|ARTICULO|C[ÓO]DIGO|OFICIO|SUBROGADO)\s*(?:N[°º#.\s-]*|INCISO\s*[A-Z]?)?\s*[A-Z0-9-]*", " [COD] ", s)
-    s = re.sub(r"(?:#|N[°º])\s*\d+[A-Z0-9-]*", " [COD] ", s)
-    s = re.sub(
-        r"(?:PLACA|MATR[ÍI]CULA|MATRICULA|MET[ÁA]LICA|METALICA)\s*(?:N[°º#.\s-]*)?[A-Z]{1,3}\d{1,6}|\b[A-Z]{2}\d{3,6}\b|\b\d{6}\b",
-        " [PLACA] ",
-        s
-    )
-    return s
-
-def calcular_huella_exacta(texto: str) -> str:
-    limpio = re.sub(r"[^a-z0-9áéíóúñü]+", " ", texto.lower()).strip()
-    limpio = re.sub(r"\s+", " ", limpio)
-    return hashlib.md5(limpio.encode("utf-8")).hexdigest()
-
-def extraer_claves_entidad(corte: str, bo_code: str, b_up: str) -> list[str]:
-    claves = []
-    for ced in re.findall(r"\b(?:[A-Z]-)?\d{1,2}-\d{3,5}-\d{3,5}\b", b_up):
-        claves.append(f"{corte}|{bo_code}|ID:{ced}")
-    for pas in re.findall(r"\b[A-Z]{2}\d{5,8}\b", b_up):
-        claves.append(f"{corte}|{bo_code}|PAS:{pas}")
-    for pl in re.findall(r"(?:PLACA|MATR[ÍI]CULA|MATRICULA|MET[ÁA]LICA|METALICA)\s*(?:N[°º#.\s-]*)?([A-Z]{1,3}\d{1,6}|\d{4,6})\b", b_up):
-        claves.append(f"{corte}|{bo_code}|PLACA:{pl}")
-    for bol in re.findall(r"(?:BOLETA|OFICIO|SUBROGADO)\s*(?:N[°º#.\s-]*)?([A-Z0-9-]{2,20})\b", b_up):
-        if bol not in {"DE", "DEL", "POR", "SIN", "EN", "LA", "EL", "NO", "SI"}:
-            claves.append(f"{corte}|{bo_code}|DOC:{bol}")
-    return claves
-
-def segmentar_narrativos(texto_crudo: str) -> list[str]:
-    texto_limpio = texto_crudo.strip()
-    if not texto_limpio:
-        return []
-    if re.search(r"\bBO-\d+-", texto_limpio):
-        return [b.strip() for b in re.split(r"(?=\bBO-\d+-)", texto_limpio) if b.strip()]
-    partes = re.split(r"(?=\b\d{6}NOV\d{2,4}\b|\n\s*(?:Otros\b|BO-\d+))", texto_limpio)
-    return [p.strip() for p in partes if p.strip()]
-
-def calcular_oficios_preciso(b_up: str) -> int:
-    if re.search(
-        r"\b(?:OFICIO[S]?\s+(?:DE\s+)?(?:CONDUCCI[ÓO]N|CAPTURA|SUBROGADO|CITACI[ÓO]N|JUDICIAL)|"
-        r"CONDUCCI[ÓO]N\s+JUDICIAL|CAPTURA\s+JUDICIAL|ORDEN\s+(?:DE\s+)?(?:CAPTURA|CONDUCCI[ÓO]N|ARRESTO)|"
-        r"BOLETA\s+DE\s+CAPTURA|CINTILLO\s+ROJO|APREHENSI[ÓO]N\s+POR\s+OFICIO|"
-        r"SOLICITAD[OA]\s+POR\s+(?:JUZGADO|FISCAL[ÍI]A|JUEZ|AUTORIDAD)|"
-        r"PENDIENTE\s+(?:DE\s+)?CAPTURA|CONDUCID[OA]\s+POR\s+(?:JUZGADO|FISCAL[ÍI]A|PDA))\b",
-        b_up
-    ):
-        return 1
-    return 0
-
-def calcular_faltas_preciso(b_up: str) -> int:
-    if re.search(
-        r"\b(?:INDOCUMENTADO|NO\s+PORTABA\s+C[ÉE]DULA|ESTAD[ÍI]A\s+VENCIDA|"
-        r"FALTA\s+ADMINISTRATIVA|FALTA\s+MIGRATORIA|TR[ÁA]MITE\s+MIGRATORIO|"
-        r"ACTA\s+DE\s+INSPECCI[ÓO]N\s+SANITARIA|BOLETA\s+DE\s+CITACI[ÓO]N|C\.?V\.?I\.?|ETRM)\b",
-        b_up
-    ):
-        if "SIN NOVEDAD" in b_up and not re.search(
-            r"\b(?:ESTAD[ÍI]A\s+VENCIDA|INDOCUMENTADO|NO\s+PORTABA|TRAMITAD[OA]|REMITID[OA]|CONDUCID[OA]|SANCIONAD[OA])\b",
-            b_up
-        ):
-            return 0
-        return 1
-    return 0
-
-def calcular_gruas_preciso(b_up: str, b_mask: str) -> int:
-    m_grua_n = re.findall(r"(?:REMOCI[ÓO]N\s+EN\s+GR[ÚU]A|VEH[ÍI]CULOS?\s+EN\s+GR[ÚU]A|REMOVIDOS?\s+EN\s+GR[ÚU]A|GR[ÚU]AS?)\s*[:=\s-]*(\d{1,2})\b", b_mask)
-    m_grua_pre = re.findall(r"\b(\d{1,2})\s*(?:VEH[ÍI]CULOS?\s+)?(?:REMOVIDOS?\s+)?EN\s+GR[ÚU]A\b", b_mask)
-    if m_grua_n:
-        return sum(int(x) for x in m_grua_n)
-    if m_grua_pre:
-        return sum(int(x) for x in m_grua_pre)
-    if re.search(r"\b(?:REMOCI[ÓO]N\s+EN\s+GR[ÚU]A|REMOVIDO\s+EN\s+GR[ÚU]A|VEH[ÍI]CULO\s+EN\s+GR[ÚU]A|EN\s+GR[ÚU]A|EN\s+LA\s+GR[ÚU]A|REMOLCAD[OA])\b", b_up):
-        return 1
-    return 0
-
-def calcular_infracciones_preciso(b_up: str, b_mask: str) -> int:
-    if re.search(r"(?:INFRACCI[ÓO]N(?:ES)?\s*(?:DE\s+TR[ÁA]NSITO)?|BOLETAS?|SANCIONES?)\s*[:=\s(-]*0+\b", b_mask):
+def to_num(val) -> int:
+    if val is None or val == "":
+        return 0
+    try:
+        return int(float(str(val).replace(",", "").strip()))
+    except Exception:
         return 0
 
-    cantidades = []
-    for n in re.findall(r"\b(\d{1,3})\s*(?:BOLETAS?|INFRACCIONES?|SANCIONES?)\b", b_mask):
-        cantidades.append(int(n))
-    for n in re.findall(r"(?:INFRACCIONES?\s*(?:DE\s+TR[ÁA]NSITO)?|BOLETAS?|SANCIONES?)\s*[:=\s=-]{1,4}(\d{1,3})\b", b_mask):
-        cantidades.append(int(n))
 
-    if cantidades:
-        return max(cantidades)
+def to_float(val):
+    if val is None or val == "":
+        return None
+    try:
+        return float(str(val).replace(",", ".").strip())
+    except Exception:
+        return None
 
-    if re.search(
-        r"\b(?:SE\s+COLOCA(?:RON)?\s+INFRACCI|SE\s+REALIZA(?:N)?\s+(?:UNA\s+)?(?:INFRACCI|BOLETA)|"
-        r"SE\s+SANCION|ES\s+SANCION|BOLETA\s+DE\s+INFRACCI|INFRACCI[ÓO]N\s+DE\s+TR[ÁA]NSITO|"
-        r"SE\s+LE\s+RETIRA\s+LICENCIA|SE\s+LE\s+RETIENE\s+LICENCIA|EMBRIAGUEZ\s+COMPROBADA|"
-        r"NO\s+PORTABA\s+LICENCIA|LICENCIA\s+VENCIDA|DESACATO|VIDRIOS\s+AHUMADOS|GIRO\s+INDEBIDO|"
-        r"CINTA\s+REFLECTIVA|LUCES\s+(?:INADECUADAS|DEFECTUOSAS))\b",
-        b_up
-    ):
-        return 1
 
-    return 0
+def norm_estamento(val: str) -> str:
+    s = str(val or "").strip().upper()
+    if "SENAN" in s:
+        return "SENAN"
+    if "SNF" in s or "SENAFRONT" in s:
+        return "SENAFRONT"
+    if "PN" in s or "POLIC" in s or "COMANDO" in s:
+        return "PN"
+    return s
 
-def analizar_reportes_texto(texto_crudo: str) -> tuple[pd.DataFrame, dict]:
-    bloques = segmentar_narrativos(texto_crudo)
-    filas = []
 
-    huellas_vistas = set()
-    entidades_vistas = set()
-    semantica_sin_id = set()
+@st.cache_data(ttl=90, show_spinner="Sincronizando base de datos OPERACION VERTICE2.1...")
+def cargar_datos():
+    client = get_gspread_client()
+    sheet_id = st.secrets["SPREADSHEET_ID"]
+    sh = client.open_by_key(sheet_id)
 
-    stats = {
-        "total_bloques": 0,
-        "duplicados_exactos": 0,
-        "duplicados_entidad": 0,
-        "duplicados_semanticos": 0,
-        "rutina_o_vacio": 0,
-        "unicos_validos": 0,
+    # 1. CUADRO NACIONAL (Personal, Puntos Instalados, Coordenadas)
+    ws_cn = sh.worksheet("Cuadro nacional")
+    raw_cn = ws_cn.get_all_values()
+    # Buscar fila de encabezados ("N.º" y "Provincia")
+    hdr_idx_cn = 0
+    for i, row in enumerate(raw_cn[:10]):
+        if len(row) > 2 and "N.º" in row[0] and "Provincia" in row[1]:
+            hdr_idx_cn = i
+            break
+
+    cn_records = []
+    for row in raw_cn[hdr_idx_cn + 1 :]:
+        if len(row) < 15 or not str(row[0]).strip().isdigit():
+            continue
+        est_raw = str(row[6]).strip().upper()
+        est_prin = norm_estamento(row[14] if len(row) > 14 and row[14].strip() else est_raw)
+        unidades_turno = to_num(row[7])
+        migracion = to_num(row[8])
+        dij = to_num(row[9])
+        dnip = to_num(row[10])
+        transito = to_num(row[11])
+        total_pers = to_num(row[12]) if to_num(row[12]) > 0 else (unidades_turno + migracion + dij + dnip + transito)
+
+        cn_records.append(
+            {
+                "N": to_num(row[0]),
+                "Provincia": row[1].strip(),
+                "Punto": row[2].strip(),
+                "Latitud": to_float(row[3]),
+                "Longitud": to_float(row[4]),
+                "Condicion": row[5].strip(),
+                "Estamento_Texto": row[6].strip(),
+                "Estamento": est_prin,
+                "Unidades_Turno": unidades_turno,
+                "PNP": unidades_turno if est_prin == "PN" else 0,
+                "SENAN_Base": unidades_turno if est_prin == "SENAN" else 0,
+                "SNF_Base": unidades_turno if est_prin == "SENAFRONT" else 0,
+                "Migracion": migracion,
+                "DIJ": dij,
+                "DNIP": dnip,
+                "Transito": transito,
+                "Total_Personal": total_pers,
+                "Camaras_CON": row[13].strip() if len(row) > 13 else "",
+            }
+        )
+    df_cn = pd.DataFrame(cn_records)
+
+    # 2. RESULTADOS POR PUNTO (Bloques H+6, H+12, H+18, H+24 y Consolidado 24 h)
+    ws_rp = sh.worksheet("Resultados por punto")
+    raw_rp = ws_rp.get_all_values()
+    # Buscar primera fila de datos (N.º numérico)
+    start_rp = 0
+    for i, row in enumerate(raw_rp[:10]):
+        if len(row) > 3 and str(row[0]).strip().isdigit():
+            start_rp = i
+            break
+
+    # Mapa exacto de columnas por grupo de horas (índices 0-based)
+    BLOQUES = {
+        "H+6": (4, 5, 6, 7, 8, 9, 10, 11),
+        "H+12": (12, 13, 14, 15, 16, 17, 18, 19),
+        "H+18": (20, 21, 22, 23, 24, 25, 26, 27),
+        "H+24": (28, 29, 30, 31, 32, 33, 34, 35),
     }
 
-    for b in bloques:
-        b = b.strip()
-        if not b:
+    rp_records = []
+    for row in raw_rp[start_rp:]:
+        if len(row) < 12 or not str(row[0]).strip().isdigit():
             continue
-        stats["total_bloques"] += 1
+        padded = row + [""] * (45 - len(row))
+        base = {
+            "N": to_num(padded[0]),
+            "Provincia": padded[1].strip(),
+            "Punto": padded[2].strip(),
+            "Estamento": norm_estamento(padded[3]),
+        }
+        for corte, (c_ver, c_rep, c_act_t, c_act_c, c_inf, c_gru, c_inc_t, c_inc_c) in BLOQUES.items():
+            base[f"{corte}_Verif"] = to_num(padded[c_ver])
+            base[f"{corte}_Reporte"] = padded[c_rep].strip()
+            base[f"{corte}_Accion_Tipo"] = padded[c_act_t].strip()
+            base[f"{corte}_Accion_Cant"] = to_num(padded[c_act_c])
+            base[f"{corte}_Infracciones"] = to_num(padded[c_inf])
+            base[f"{corte}_Gruas"] = to_num(padded[c_gru])
+            base[f"{corte}_Incidente_Tipo"] = padded[c_inc_t].strip()
+            base[f"{corte}_Incidente_Cant"] = to_num(padded[c_inc_c])
 
-        huella = calcular_huella_exacta(b)
-        if huella in huellas_vistas:
-            stats["duplicados_exactos"] += 1
+        # Consolidado 24 h calculado directamente sobre los 4 bloques
+        base["24H_Verif"] = sum(base[f"{c}_Verif"] for c in BLOQUES)
+        base["24H_Accion_Cant"] = sum(base[f"{c}_Accion_Cant"] for c in BLOQUES)
+        base["24H_Infracciones"] = sum(base[f"{c}_Infracciones"] for c in BLOQUES)
+        base["24H_Gruas"] = sum(base[f"{c}_Gruas"] for c in BLOQUES)
+        base["24H_Incidente_Cant"] = sum(base[f"{c}_Incidente_Cant"] for c in BLOQUES)
+        rp_records.append(base)
+    df_rp = pd.DataFrame(rp_records)
+
+    # 3. NOVEDADES
+    ws_nov = sh.worksheet("Novedades")
+    raw_nov = ws_nov.get_all_values()
+    nov_dict = {}
+    for row in raw_nov[1:]:
+        if len(row) >= 2 and row[0].strip():
+            clave = row[0].strip()
+            nov_dict[clave] = {
+                "novedades": row[1].strip() if len(row) > 1 else "",
+                "decisiones": row[2].strip() if len(row) > 2 else "",
+            }
+
+    # 4. TABLA AUXILIAR DE PERSONAS VS VEHÍCULOS EN CALC (Calc!A65:I71)
+    ws_calc = sh.worksheet("Calc")
+    raw_pv = ws_calc.get("A65:I72")
+    pv_dict = {}
+    for row in raw_pv:
+        if len(row) < 7:
             continue
-        huellas_vistas.add(huella)
+        corte_lbl = row[0].strip()
+        if corte_lbl in ("H+6", "H+12", "H+18", "H+24", "Consolidado 24 h"):
+            pn_p, pn_v = to_num(row[1]), to_num(row[2])
+            sn_p, sn_v = to_num(row[3]), to_num(row[4])
+            sf_p, sf_v = to_num(row[5]), to_num(row[6])
+            pv_dict[corte_lbl] = {
+                "PN": (pn_p, pn_v),
+                "SENAN": (sn_p, sn_v),
+                "SENAFRONT": (sf_p, sf_v),
+                "Total_P": pn_p + sn_p + sf_p,
+                "Total_V": pn_v + sn_v + sf_v,
+            }
 
-        lineas = [l.strip() for l in b.splitlines() if l.strip()]
-        encabezado = lineas[0][:120]
-        m_bo = re.match(r"^(BO-\d+)\s*-\s*([^\n]+)", encabezado)
-        bo_code = m_bo.group(1) if m_bo else "BO-NAR"
-        corte = detectar_corte(b)
-        inst = detectar_institucion(bo_code, b)
+    return df_cn, df_rp, nov_dict, pv_dict
 
-        b_up = b.upper()
-        b_mask = enmascarar_identificadores(b_up)
 
-        es_rutina = bool(re.search(r"NOS MANTENEMOS\s+(?:EN\s+LA\s+)?REALIZANDO\s+(?:UNA\s+)?BOLETA", b_up)) and not any(
-            tok in b_mask for tok in ["[PLACA]", "[ID]", "[COD]"]
+# ==============================================================================
+# FUNCIONES AUXILIARES DE CÁLCULO
+# ==============================================================================
+def metricas_por_estamento(df_rp: pd.DataFrame, col: str) -> dict:
+    res = {"PN": 0, "SENAN": 0, "SENAFRONT": 0}
+    if df_rp.empty or col not in df_rp.columns:
+        return res
+    grp = df_rp.groupby("Estamento")[col].sum()
+    for k in res:
+        res[k] = int(grp.get(k, 0))
+    return res
+
+
+def agrupar_tipos(df_rp: pd.DataFrame, corte: str, campo: str) -> pd.DataFrame:
+    cortes = ["H+6", "H+12", "H+18", "H+24"] if corte == "Consolidado 24 h" else [corte]
+    filas = []
+    for c in cortes:
+        col_t = f"{c}_{campo}_Tipo"
+        col_n = f"{c}_{campo}_Cant"
+        sub = df_rp[df_rp[col_n] > 0]
+        for _, r in sub.iterrows():
+            tipo = r[col_t] if r[col_t] else "Sin clasificar"
+            filas.append({"Tipo": tipo, "Estamento": r["Estamento"], "Cantidad": int(r[col_n])})
+    if not filas:
+        return pd.DataFrame(columns=["Tipo", "Cantidad"])
+    df_t = pd.DataFrame(filas)
+    return df_t.groupby("Tipo", as_index=False)["Cantidad"].sum().sort_values("Cantidad", ascending=False)
+
+
+# ==============================================================================
+# CARGA Y ENCABEZADO PRINCIPAL
+# ==============================================================================
+col_hdr, col_btn = st.columns([6, 1])
+with col_hdr:
+    st.markdown(
+        """
+        <div class="header-box">
+            <div class="header-title">🛡️ OPERACIÓN VÉRTICE 2 — TABLERO EJECUTIVO C.O.N.</div>
+            <div class="header-sub">Centro de Operación Nacional · Ministerio de Seguridad Pública · Sincronizado en vivo con Google Sheets</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with col_btn:
+    st.write("")
+    if st.button("🔄 Actualizar", use_container_width=True, type="primary"):
+        st.cache_data.clear()
+        st.rerun()
+
+try:
+    df_cn, df_rp, nov_dict, pv_dict = cargar_datos()
+except Exception as e:
+    st.error(
+        "No se pudo conectar con Google Sheets. Verifica `SPREADSHEET_ID` y `gcp_service_account` en **Secrets** de Streamlit."
+    )
+    st.exception(e)
+    st.stop()
+
+# ==============================================================================
+# SELECTORES DINÁMICOS (IGUALES AL TABLERO: S2 = GRUPO DE HORAS, S5 = ESTAMENTO)
+# ==============================================================================
+c_sel1, c_sel2, c_sel3 = st.columns([2, 2, 3])
+with c_sel1:
+    corte_sel = st.selectbox(
+        "⏱️ GRUPO DE HORAS",
+        ["H+6", "H+12", "H+18", "H+24", "Consolidado 24 h"],
+        index=4,
+    )
+with c_sel2:
+    est_sel = st.selectbox(
+        "🏛️ ESTAMENTO",
+        ["Todos", "PN", "SENAN", "SENAFRONT"],
+        index=0,
+    )
+with c_sel3:
+    st.write("")
+    st.caption(
+        f"Vista activa: **{corte_sel}** | Filtro: **{est_sel}** | "
+        f"Puntos en matriz: **{len(df_cn)}**"
+    )
+
+# Filtrar bases según Estamento
+df_cn_f = df_cn if est_sel == "Todos" else df_cn[df_cn["Estamento"] == est_sel]
+df_rp_f = df_rp if est_sel == "Todos" else df_rp[df_rp["Estamento"] == est_sel]
+pref = "24H" if corte_sel == "Consolidado 24 h" else corte_sel
+
+# ==============================================================================
+# PESTAÑAS PRINCIPALES
+# ==============================================================================
+tab_tablero, tab_puntos, tab_cuadro, tab_novedades = st.tabs(
+    [
+        "📊 Tablero Ejecutivo",
+        "📍 Resultados por Punto",
+        "🗺️ Cuadro Nacional (Personal y Puntos)",
+        "📝 Novedades y Desglose P/V",
+    ]
+)
+
+# ------------------------------------------------------------------------------
+# TAB 1: TABLERO EJECUTIVO (IDÉNTICO AL DRIVE)
+# ------------------------------------------------------------------------------
+with tab_tablero:
+    # 1) Cálculos de Personal (desde Cuadro nacional)
+    tot_personal = int(df_cn_f["Total_Personal"].sum())
+    pnp_n = int(df_cn_f["PNP"].sum())
+    trans_n = int(df_cn_f["Transito"].sum())
+    mig_n = int(df_cn_f["Migracion"].sum())
+    dij_n = int(df_cn_f["DIJ"].sum())
+    dnip_n = int(df_cn_f["DNIP"].sum())
+    senan_n = int(df_cn_f["SENAN_Base"].sum())
+    snf_n = int(df_cn_f["SNF_Base"].sum())
+
+    if est_sel == "Todos":
+        ley_pers = (
+            f"PNP: <b>{pnp_n}</b> · DINOP/DNOT: <b>{trans_n}</b> · MIGR: <b>{mig_n}</b><br>"
+            f"DIJ: <b>{dij_n}</b> · DNIP: <b>{dnip_n}</b> · SENAN: <b>{senan_n}</b> · SNF: <b>{snf_n}</b>"
         )
-        if es_rutina or any(k in b_up for k in ["SE PUEDEN REGISTRAR INFRACCIONES", "NO SE MANTIENE BASTÓN", "NO SE MANTIENE BASTON"]):
-            stats["rutina_o_vacio"] += 1
-            continue
+    else:
+        base_est = pnp_n if est_sel == "PN" else (senan_n if est_sel == "SENAN" else snf_n)
+        ley_pers = (
+            f"Base {est_sel}: <b>{base_est}</b> · Tránsito: <b>{trans_n}</b><br>"
+            f"Migr: <b>{mig_n}</b> · DIJ: <b>{dij_n}</b> · DNIP: <b>{dnip_n}</b>"
+        )
 
-        claves_ent = extraer_claves_entidad(corte, bo_code, b_up)
-        if claves_ent and all(k in entidades_vistas for k in claves_ent):
-            stats["duplicados_entidad"] += 1
-            continue
-        for k in claves_ent:
-            entidades_vistas.add(k)
+    # 2) Cálculos de Puntos de Control (desde Cuadro nacional -> Instalado)
+    df_inst_all = df_cn[df_cn["Condicion"].str.lower() == "instalado"]
+    df_inst_f = df_cn_f[df_cn_f["Condicion"].str.lower() == "instalado"]
+    pts_instalados = len(df_inst_f)
+    pts_asignados = len(df_cn_f)
+    pts_no_inst = pts_asignados - pts_instalados
+    inst_pn = len(df_inst_all[df_inst_all["Estamento"] == "PN"])
+    inst_sn = len(df_inst_all[df_inst_all["Estamento"] == "SENAN"])
+    inst_sf = len(df_inst_all[df_inst_all["Estamento"] == "SENAFRONT"])
 
-        oficios = calcular_oficios_preciso(b_up)
-        faltas_admin = calcular_faltas_preciso(b_up)
-        gruas = calcular_gruas_preciso(b_up, b_mask)
-        infracciones = calcular_infracciones_preciso(b_up, b_mask)
+    if est_sel == "Todos":
+        ley_pts = (
+            f"Asignados: <b>{pts_asignados}</b> · No instalados: <b>{pts_no_inst}</b><br>"
+            f"PN: <b>{inst_pn}</b> · SENAN: <b>{inst_sn}</b> · SNF: <b>{inst_sf}</b>"
+        )
+    else:
+        ley_pts = f"Asignados {est_sel}: <b>{pts_asignados}</b><br>No instalados: <b>{pts_no_inst}</b>"
 
-        if infracciones == 1 and oficios == 0 and gruas == 0 and not any(tok in b_mask for tok in ["[PLACA]", "[ID]"]):
-            cuerpo_sin_ts = re.sub(r"\[TS\]|\[FECHA\]|\[HORA\]|\[COD\]", "", b_mask)
-            firma_sem = f"{corte}|{bo_code}|{calcular_huella_exacta(cuerpo_sin_ts)}"
-            if firma_sem in semantica_sin_id:
-                stats["duplicados_semanticos"] += 1
-                infracciones = 0
+    # 3) Verificaciones (total desde Resultados por punto + desglose P/V desde Calc)
+    tot_verif = int(df_rp_f[f"{pref}_Verif"].sum())
+    pv_corte = pv_dict.get(corte_sel)
+    if pv_corte:
+        if est_sel == "Todos":
+            pn_p, pn_v = pv_corte["PN"]
+            sn_p, sn_v = pv_corte["SENAN"]
+            sf_p, sf_v = pv_corte["SENAFRONT"]
+            ley_verif = (
+                f"Pers: <b>{pv_corte['Total_P']:,}</b> · Veh: <b>{pv_corte['Total_V']:,}</b><br>"
+                f"PN: {pn_p:,}P/{pn_v:,}V · SENAN: {sn_p:,}P/{sn_v:,}V · SNF: {sf_p:,}P/{sf_v:,}V"
+            )
+        else:
+            ep, ev = pv_corte[est_sel]
+            ley_verif = f"Personas: <b>{ep:,}</b><br>Vehículos: <b>{ev:,}</b>"
+    else:
+        ver_est = metricas_por_estamento(df_rp, f"{pref}_Verif")
+        ley_verif = f"PN: <b>{ver_est['PN']:,}</b> · SENAN: <b>{ver_est['SENAN']:,}</b> · SNF: <b>{ver_est['SENAFRONT']:,}</b>"
+
+    # 4) Acciones, Incidentes, Infracciones y Grúas (desde Resultados por punto)
+    def build_sub_leyenda(col_name: str):
+        tot_v = int(df_rp_f[col_name].sum())
+        por_e = metricas_por_estamento(df_rp, col_name)
+        if est_sel == "Todos":
+            txt = f"PN: <b>{por_e['PN']:,}</b> · SENAN: <b>{por_e['SENAN']:,}</b> · SNF: <b>{por_e['SENAFRONT']:,}</b>"
+        else:
+            txt = f"Acumulado {est_sel} ({corte_sel}): <b>{tot_v:,}</b>"
+        return tot_v, txt
+
+    tot_acc, ley_acc = build_sub_leyenda(f"{pref}_Accion_Cant")
+    tot_inc, ley_inc = build_sub_leyenda(f"{pref}_Incidente_Cant")
+    tot_inf, ley_inf = build_sub_leyenda(f"{pref}_Infracciones")
+    tot_gru, ley_gru = build_sub_leyenda(f"{pref}_Gruas")
+
+    # --- FILA 1 DE TARJETAS KPI (Personal, Puntos Instalados, Verificaciones) ---
+    k1, k2, k3 = st.columns([1.3, 1.1, 1.6])
+    with k1:
+        st.markdown(
+            f"""
+            <div class="kpi-card">
+                <div class="kpi-label">Personal Empeñado</div>
+                <div class="kpi-value">{tot_personal:,}</div>
+                <div class="kpi-sub">{ley_pers}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with k2:
+        st.markdown(
+            f"""
+            <div class="kpi-card kpi-card-green">
+                <div class="kpi-label">Puntos Instalados</div>
+                <div class="kpi-value">{pts_instalados}</div>
+                <div class="kpi-sub">{ley_pts}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with k3:
+        st.markdown(
+            f"""
+            <div class="kpi-card">
+                <div class="kpi-label">Verificaciones ({corte_sel})</div>
+                <div class="kpi-value">{tot_verif:,}</div>
+                <div class="kpi-sub">{ley_verif}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    st.write("")
+
+    # --- FILA 2 DE TARJETAS KPI (Acciones, Incidentes, Infracciones, Grúas) ---
+    s1, s2, s3, s4 = st.columns(4)
+    with s1:
+        st.markdown(
+            f"""
+            <div class="kpi-card">
+                <div class="kpi-label">Acciones Policiales</div>
+                <div class="kpi-value">{tot_acc:,}</div>
+                <div class="kpi-sub">{ley_acc}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with s2:
+        st.markdown(
+            f"""
+            <div class="kpi-card kpi-card-warn">
+                <div class="kpi-label">Incidentes</div>
+                <div class="kpi-value">{tot_inc:,}</div>
+                <div class="kpi-sub">{ley_inc}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with s3:
+        st.markdown(
+            f"""
+            <div class="kpi-card kpi-card-warn">
+                <div class="kpi-label">Infracciones de Tránsito</div>
+                <div class="kpi-value">{tot_inf:,}</div>
+                <div class="kpi-sub">{ley_inf}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with s4:
+        st.markdown(
+            f"""
+            <div class="kpi-card kpi-card-alert">
+                <div class="kpi-label">Remolcados (Grúa)</div>
+                <div class="kpi-value">{tot_gru:,}</div>
+                <div class="kpi-sub">{ley_gru}</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    st.write("")
+
+    # --- FILA 3: GRÁFICOS + NOVEDADES RELEVANTES ---
+    col_izq, col_der = st.columns([1.45, 1.0])
+
+    with col_izq:
+        st.markdown('<div class="section-panel"><div class="panel-title">Verificaciones por Estamento (Personas vs. Vehículos)</div>', unsafe_allow_html=True)
+        if pv_corte:
+            df_bar = pd.DataFrame(
+                [
+                    {"Estamento": "PN", "Personas": pv_corte["PN"][0], "Vehículos": pv_corte["PN"][1]},
+                    {"Estamento": "SENAN", "Personas": pv_corte["SENAN"][0], "Vehículos": pv_corte["SENAN"][1]},
+                    {"Estamento": "SENAFRONT", "Personas": pv_corte["SENAFRONT"][0], "Vehículos": pv_corte["SENAFRONT"][1]},
+                ]
+            )
+            if est_sel != "Todos":
+                df_bar = df_bar[df_bar["Estamento"] == est_sel]
+
+            fig = go.Figure()
+            fig.add_trace(
+                go.Bar(
+                    name="Personas",
+                    x=df_bar["Estamento"],
+                    y=df_bar["Personas"],
+                    marker_color="#00D4FF",
+                    text=df_bar["Personas"],
+                    textposition="outside",
+                )
+            )
+            fig.add_trace(
+                go.Bar(
+                    name="Vehículos",
+                    x=df_bar["Estamento"],
+                    y=df_bar["Vehículos"],
+                    marker_color="#3B82F6",
+                    text=df_bar["Vehículos"],
+                    textposition="outside",
+                )
+            )
+            fig.update_layout(
+                barmode="group",
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="#E2E8F0"),
+                height=300,
+                margin=dict(l=10, r=10, t=20, b=10),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                yaxis=dict(gridcolor="#1E3A5F"),
+            )
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("Sin desglose de Personas/Vehículos cargado para este corte.")
+        st.markdown("</div>", unsafe_allow_html=True)
+
+        # Desglose de Acciones Policiales e Incidentes por Tipo
+        c_t1, c_t2 = st.columns(2)
+        with c_t1:
+            st.markdown('<div class="section-panel"><div class="panel-title">Acciones Policiales por Tipo</div>', unsafe_allow_html=True)
+            df_acc_t = agrupar_tipos(df_rp_f, corte_sel, "Accion")
+            if df_acc_t.empty:
+                st.caption("Sin acciones policiales registradas en este filtro.")
             else:
-                semantica_sin_id.add(firma_sem)
-
-        personas = 0
-        for pat in [
-            r"\bPERSONAS(?:\s+VERIFICADAS)?\s*[:=\s.-]*(\d{1,4})\b",
-            r"\bCIUDADANOS(?:\s+NACIONALES|\s+EXTRANJEROS)?\s*[:=\s.-]*(\d{1,4})\b",
-            r"\b(\d{1,4})\s+CIUDADANOS?\s+(?:NACIONALES?|EXTRANJEROS?|VERIFICADOS?)\b",
-        ]:
-            found_p = re.findall(pat, b_mask)
-            if found_p:
-                personas = max(personas, sum(int(x) for x in found_p))
-        if personas == 0 and ("PERSONA VERIFICADA" in b_up or "CIUDADANO VERIFICADO" in b_up):
-            personas = 1
-
-        vehiculos = 0
-        for pat in [
-            r"\bVEH[ÍI]CULOS(?:\s+VERIFICADOS|\s+PARTICULARES|\s+NACIONALES|\s+EXTRANJEROS)?\s*[:=\s.-]*(\d{1,4})\b",
-            r"\bMOTOS?(?:\s+VERIFICADAS?)?\s*[:=\s.-]*(\d{1,4})\b",
-            r"\bTAXIS?\s*[:=\s.-]*(\d{1,4})\b",
-            r"\bBUSES?\s*[:=\s.-]*(\d{1,4})\b",
-            r"\bCAMIONES?\s*[:=\s.-]*(\d{1,4})\b",
-        ]:
-            found_v = re.findall(pat, b_mask)
-            if found_v:
-                vehiculos += sum(int(x) for x in found_v)
-
-        otras = 1 if (oficios == 0 and faltas_admin == 0 and gruas == 0 and infracciones == 0 and personas == 0 and vehiculos == 0 and any(
-            k in b_up for k in ["ARMA", "PERMISO", "INSPECCI", "PROFILAXIS", "325", "NARC[ÓO]TICOS", "ADUANAS", "MIDA"]
-        )) else 0
-
-        stats["unicos_validos"] += 1
-        filas.append({
-            "Corte": corte,
-            "Institución": inst,
-            "Sector / Narrativa": encabezado,
-            "Oficios / Capturas": oficios,
-            "Infracciones": infracciones,
-            "Grúas": gruas,
-            "Faltas Admin / Tramitados": faltas_admin,
-            "Personas Verificadas": personas,
-            "Vehículos Verificados": vehiculos,
-            "Otras Acciones": otras,
-            "Detalle": " ".join(lineas[1:])[:320]
-        })
-
-    return pd.DataFrame(filas), stats
-
-def generar_excel_consolidado(df_extra: pd.DataFrame | None = None, modo_carga: str = "Sumar como reporte nuevo") -> bytes:
-    wb = openpyxl.Workbook()
-
-    HEADER_DARK = "23395D"
-    SUBHEADER_STEEL = "3A608F"
-    SECTION_SAGE = "2E5A53"
-    ZEBRA_LIGHT = "F7F9FC"
-    TOTAL_GRAY = "E4E9F0"
-    BORDER_GRAY = "CBD5E1"
-
-    font_title = Font(name="Calibri", size=14, bold=True, color="FFFFFF")
-    font_sub = Font(name="Calibri", size=10, italic=True, color="E2E8F0")
-    font_hdr = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
-    font_sec = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
-    font_reg = Font(name="Calibri", size=10, bold=False, color="1E293B")
-    font_bld = Font(name="Calibri", size=10, bold=True, color="1E293B")
-    font_tot = Font(name="Calibri", size=11, bold=True, color="23395D")
-
-    fill_title = PatternFill(start_color=HEADER_DARK, end_color=HEADER_DARK, fill_type="solid")
-    fill_hdr = PatternFill(start_color=SUBHEADER_STEEL, end_color=SUBHEADER_STEEL, fill_type="solid")
-    fill_sec = PatternFill(start_color=SECTION_SAGE, end_color=SECTION_SAGE, fill_type="solid")
-    fill_zebra = PatternFill(start_color=ZEBRA_LIGHT, end_color=ZEBRA_LIGHT, fill_type="solid")
-    fill_white = PatternFill(start_color="FFFFFF", end_color="FFFFFF", fill_type="solid")
-    fill_tot = PatternFill(start_color=TOTAL_GRAY, end_color=TOTAL_GRAY, fill_type="solid")
-
-    thin = Side(style="thin", color=BORDER_GRAY)
-    med_navy = Side(style="medium", color=HEADER_DARK)
-    double_navy = Side(style="double", color=HEADER_DARK)
-    border_cell = Border(left=thin, right=thin, top=thin, bottom=thin)
-    border_tot = Border(left=thin, right=thin, top=med_navy, bottom=double_navy)
-
-    al_left = Alignment(horizontal="left", vertical="center", wrap_text=True)
-    al_center = Alignment(horizontal="center", vertical="center", wrap_text=True)
-
-    ws_res = wb.active
-    ws_res.title = "Resumen Ejecutivo 4 Cortes"
-    ws_res.views.sheetView[0].showGridLines = True
-
-    ws_res.merge_cells("A1:H1")
-    ws_res.merge_cells("A2:H2")
-    ws_res["A1"] = "OPERACIÓN VÉRTICE — CONSOLIDADO EXACTO 4 CORTES (SIN DUPLICADOS 108 / 12)"
-    ws_res["A2"] = "18 al 19 de noviembre de 2026 | Corte 1 (06:00-11:59) | Corte 2 (12:00-17:25) | Corte 3 (17:26-23:59) | Corte 4 (00:00-06:00)"
-    ws_res["A1"].font = font_title
-    ws_res["A2"].font = font_sub
-    for r in (1, 2):
-        for c in range(1, 9):
-            ws_res.cell(row=r, column=c).fill = fill_title
-            ws_res.cell(row=r, column=c).alignment = Alignment(horizontal="left", vertical="center", indent=1)
-    ws_res.row_dimensions[1].height = 26
-    ws_res.row_dimensions[2].height = 18
-
-    hdrs = [
-        "Categoría / Tipo de Acción", "Corte 1\n(06:00 - 11:59)", "Corte 2\n(12:00 - 17:25)",
-        "Corte 3\n(17:26 - 23:59)", "Corte 4\n(00:00 - 06:00)", "Total Exacto\n(24 Horas)",
-        "Distribución Institucional", "Notas de Control"
-    ]
-    ws_res.row_dimensions[4].height = 28
-    for idx, h in enumerate(hdrs, 1):
-        c = ws_res.cell(row=4, column=idx, value=h)
-        c.font = font_hdr
-        c.fill = fill_hdr
-        c.alignment = al_center
-        c.border = border_cell
-
-    def valor_celda(base_val, col_k, corte_lbl):
-        ex = int(df_extra[df_extra["Corte"] == corte_lbl][col_k].sum()) if (df_extra is not None and not df_extra.empty) else 0
-        return ex if modo_carga == "Reemplazar valores base" else base_val + ex
-
-    filas_res = [
-        ("Personas Solicitadas / Capturas (Oficios)",
-         valor_celda(3, "Oficios / Capturas", "Corte 1 (06:00-11:59)"),
-         valor_celda(4, "Oficios / Capturas", "Corte 2 (12:00-17:25)"),
-         valor_celda(6, "Oficios / Capturas", "Corte 3 (17:26-23:59)"),
-         valor_celda(1, "Oficios / Capturas", "Corte 4 (00:00-06:00)"),
-         "=SUM(B5:E5)", "8 PN / 6 SNF", "3 + 4 + 6 + 1 = 14 capturas por oficio"),
-        ("Infracciones de Tránsito Registradas",
-         valor_celda(14, "Infracciones", "Corte 1 (06:00-11:59)"),
-         valor_celda(62, "Infracciones", "Corte 2 (12:00-17:25)"),
-         valor_celda(54, "Infracciones", "Corte 3 (17:26-23:59)"),
-         valor_celda(6, "Infracciones", "Corte 4 (00:00-06:00)"),
-         "=SUM(B6:E6)", "74 PN / 62 SNF", "14 + 62 + 54 + 6 = 136 (sin 108/12)"),
-        ("Vehículos Removidos en Grúa",
-         valor_celda(0, "Grúas", "Corte 1 (06:00-11:59)"),
-         valor_celda(2, "Grúas", "Corte 2 (12:00-17:25)"),
-         valor_celda(1, "Grúas", "Corte 3 (17:26-23:59)"),
-         valor_celda(0, "Grúas", "Corte 4 (00:00-06:00)"),
-         "=SUM(B7:E7)", "3 PN / 0 SNF", "Llano Bonito, Almirante y David BV0753"),
-        ("Faltas Administrativas / Tramitados por Falta",
-         valor_celda(0, "Faltas Admin / Tramitados", "Corte 1 (06:00-11:59)"),
-         valor_celda(5, "Faltas Admin / Tramitados", "Corte 2 (12:00-17:25)"),
-         valor_celda(2, "Faltas Admin / Tramitados", "Corte 3 (17:26-23:59)"),
-         valor_celda(0, "Faltas Admin / Tramitados", "Corte 4 (00:00-06:00)"),
-         "=SUM(B8:E8)", "SNM / MINSA / PN / SNF", "Solo ciudadanos/casos tramitados por falta"),
-        ("Personas Verificadas (Conteo Depurado)",
-         valor_celda(0, "Personas Verificadas", "Corte 1 (06:00-11:59)"),
-         valor_celda(2268, "Personas Verificadas", "Corte 2 (12:00-17:25)"),
-         valor_celda(1528, "Personas Verificadas", "Corte 3 (17:26-23:59)"),
-         valor_celda(213, "Personas Verificadas", "Corte 4 (00:00-06:00)"),
-         "=SUM(B9:E9)", "PN + SENAFRONT", "2,268 + 1,528 + 213 = 4,009 personas"),
-        ("Vehículos Verificados (Conteo Depurado)",
-         valor_celda(0, "Vehículos Verificados", "Corte 1 (06:00-11:59)"),
-         valor_celda(1741, "Vehículos Verificados", "Corte 2 (12:00-17:25)"),
-         valor_celda(852, "Vehículos Verificados", "Corte 3 (17:26-23:59)"),
-         valor_celda(145, "Vehículos Verificados", "Corte 4 (00:00-06:00)"),
-         "=SUM(B10:E10)", "PN + SENAFRONT", "1,741 + 852 + 145 = 2,738 vehículos"),
-    ]
-
-    for r_i, vals in enumerate(filas_res, start=5):
-        ws_res.row_dimensions[r_i].height = 25
-        fl = fill_zebra if r_i % 2 == 1 else fill_white
-        for c_i, v in enumerate(vals, 1):
-            c = ws_res.cell(row=r_i, column=c_i, value=v)
-            c.fill = fl
-            c.border = border_cell
-            if c_i == 1:
-                c.font = font_bld
-                c.alignment = al_left
-            elif c_i in (2, 3, 4, 5, 6):
-                c.font = font_tot if c_i == 6 else font_reg
-                c.alignment = al_center
-                c.number_format = "#,##0"
+                st.dataframe(df_acc_t, use_container_width=True, hide_index=True)
+            st.markdown("</div>", unsafe_allow_html=True)
+        with c_t2:
+            st.markdown('<div class="section-panel"><div class="panel-title">Incidentes por Tipo</div>', unsafe_allow_html=True)
+            df_inc_t = agrupar_tipos(df_rp_f, corte_sel, "Incidente")
+            if df_inc_t.empty:
+                st.caption("Sin incidentes registrados en este filtro.")
             else:
-                c.font = font_reg
-                c.alignment = al_left
+                st.dataframe(df_inc_t, use_container_width=True, hide_index=True)
+            st.markdown("</div>", unsafe_allow_html=True)
 
-    rule_pos = CellIsRule(operator="greaterThan", formula=["0"], stopIfTrue=False,
-                          fill=PatternFill(start_color="E6F4EA", end_color="E6F4EA", fill_type="solid"))
-    ws_res.conditional_formatting.add("B5:E10", rule_pos)
+    with col_der:
+        st.markdown(f'<div class="section-panel"><div class="panel-title">Novedades Relevantes — {corte_sel}</div>', unsafe_allow_html=True)
+        if corte_sel == "Consolidado 24 h":
+            bloques_nov = []
+            for c_k in ["H+6", "H+12", "H+18", "H+24"]:
+                txt = nov_dict.get(c_k, {}).get("novedades", "")
+                if txt:
+                    bloques_nov.append(f"【 {c_k} 】\n{txt}")
+            texto_nov = "\n\n".join(bloques_nov) if bloques_nov else "Sin novedades registradas."
+        else:
+            texto_nov = nov_dict.get(corte_sel, {}).get("novedades", "") or "Sin novedades registradas en este corte."
 
-    for col_l, w in zip(["A", "B", "C", "D", "E", "F", "G", "H"], [42, 18, 16, 16, 16, 22, 22, 24]):
-        ws_res.column_dimensions[col_l].width = w
+        st.markdown(f'<div class="novedad-box">{texto_nov}</div>', unsafe_allow_html=True)
+        st.markdown("</div>", unsafe_allow_html=True)
 
-    ws_res.page_setup.orientation = ws_res.ORIENTATION_LANDSCAPE
-    ws_res.page_setup.paperSize = ws_res.PAPERSIZE_LETTER
-    ws_res.sheet_properties.pageSetUpPr.fitToPage = True
-    ws_res.page_setup.fitToWidth = 1
-    ws_res.page_setup.fitToHeight = 0
+    # --- FILA 4: MAPA DE PUNTOS DE CONTROL (SIN PARPADEO) ---
+    st.markdown('<div class="section-panel"><div class="panel-title">Despliegue Territorial — Puntos de Control</div>', unsafe_allow_html=True)
+    df_map = df_cn_f.merge(
+        df_rp[["N", f"{pref}_Verif", f"{pref}_Infracciones", f"{pref}_Gruas"]],
+        on="N",
+        how="left",
+    ).dropna(subset=["Latitud", "Longitud"])
+    df_map["Verif_Size"] = df_map[f"{pref}_Verif"].fillna(0).clip(lower=10)
 
+    if not df_map.empty:
+        fig_map = px.scatter_mapbox(
+            df_map,
+            lat="Latitud",
+            lon="Longitud",
+            color="Estamento",
+            size="Verif_Size",
+            size_max=22,
+            hover_name="Punto",
+            hover_data={
+                "Provincia": True,
+                "Condicion": True,
+                "Total_Personal": True,
+                f"{pref}_Verif": True,
+                f"{pref}_Infracciones": True,
+                f"{pref}_Gruas": True,
+                "Latitud": False,
+                "Longitud": False,
+                "Verif_Size": False,
+            },
+            color_discrete_map={"PN": "#3B82F6", "SENAN": "#00D4FF", "SENAFRONT": "#10B981"},
+            zoom=6.4,
+            center={"lat": 8.65, "lon": -80.1},
+            mapbox_style="carto-darkmatter",
+            height=420,
+        )
+        fig_map.update_layout(
+            margin=dict(l=0, r=0, t=0, b=0),
+            paper_bgcolor="rgba(0,0,0,0)",
+            font=dict(color="#E2E8F0"),
+            uirevision="mapa_vertice_fijo",
+        )
+        st.plotly_chart(fig_map, use_container_width=True)
+    else:
+        st.info("No hay coordenadas válidas para el filtro seleccionado.")
+    st.markdown("</div>", unsafe_allow_html=True)
+
+# ------------------------------------------------------------------------------
+# TAB 2: BASE DE DATOS — RESULTADOS POR PUNTO
+# ------------------------------------------------------------------------------
+with tab_puntos:
+    st.subheader(f"Base de Datos — Resultados por Punto ({corte_sel})")
+    f1, f2 = st.columns([2, 2])
+    with f1:
+        busqueda = st.text_input("🔍 Buscar punto o provincia", "")
+    with f2:
+        solo_con_datos = st.checkbox("Mostrar solo puntos con actividad en este corte", value=False)
+
+    cols_vista = [
+        "N",
+        "Provincia",
+        "Punto",
+        "Estamento",
+        f"{pref}_Verif",
+        f"{pref}_Accion_Cant",
+        f"{pref}_Infracciones",
+        f"{pref}_Gruas",
+        f"{pref}_Incidente_Cant",
+    ]
+    df_vista = df_rp_f[cols_vista].copy()
+    df_vista.columns = [
+        "N.º",
+        "Provincia",
+        "Punto de Control",
+        "Estamento",
+        "Verificaciones",
+        "Acciones Policiales",
+        "Infracciones",
+        "Grúas",
+        "Incidentes",
+    ]
+
+    if busqueda.strip():
+        mask = df_vista["Punto de Control"].str.contains(busqueda, case=False, na=False) | df_vista[
+            "Provincia"
+        ].str.contains(busqueda, case=False, na=False)
+        df_vista = df_vista[mask]
+    if solo_con_datos:
+        df_vista = df_vista[
+            (df_vista["Verificaciones"] > 0)
+            | (df_vista["Infracciones"] > 0)
+            | (df_vista["Grúas"] > 0)
+            | (df_vista["Acciones Policiales"] > 0)
+            | (df_vista["Incidentes"] > 0)
+        ]
+
+    st.dataframe(df_vista, use_container_width=True, hide_index=True, height=520)
+
+    # Exportar vista actual a Excel
     buf = io.BytesIO()
-    wb.save(buf)
-    buf.seek(0)
-    return buf.getvalue()
-
-# ==============================================================================
-# ESTILO VISUAL TIPO TABLERO CON-C5 (MINSEG — CON PASO FIRME)
-# ==============================================================================
-st.markdown("""
-<style>
-  .top-banner {
-    background: linear-gradient(90deg, #071936 0%, #0E2F63 55%, #071936 100%);
-    border: 1px solid #1E498A;
-    border-radius: 6px;
-    padding: 14px 20px;
-    margin-bottom: 12px;
-  }
-  .top-banner-title { color: #FFFFFF; font-size: 20px; font-weight: 800; letter-spacing: 0.5px; margin: 0; }
-  .top-banner-sub { color: #93C5FD; font-size: 12px; margin: 3px 0 0 0; }
-  .hero-header {
-    background: #051329; text-align: center; padding: 10px 16px;
-    border-bottom: 2px solid #1E498A; margin-bottom: 14px;
-  }
-  .hero-title { color: #FFFFFF; font-size: 26px; font-weight: 900; letter-spacing: 1px; margin: 0; }
-  .hero-sub { color: #E2E8F0; font-size: 13px; margin: 4px 0 0 0; }
-  .panel-box {
-    background: #071936; border: 2px solid #00A8E8;
-    border-radius: 4px; padding: 0 0 10px 0; margin-bottom: 14px;
-  }
-  .panel-box.green { border-color: #22C55E; }
-  .panel-box.amber { border-color: #F59E0B; }
-  .panel-box.orange { border-color: #F97316; }
-  .panel-hdr {
-    background: #0D2B5C; color: #FFFFFF; font-weight: 800; font-size: 14px;
-    text-align: center; padding: 8px; border-bottom: 1px solid #1E498A; text-transform: uppercase;
-  }
-  .kpi-big { font-size: 40px; font-weight: 900; text-align: center; line-height: 1.1; margin-top: 10px; }
-  .kpi-blue { color: #38BDF8; }
-  .kpi-green { color: #4ADE80; }
-  .kpi-amber { color: #FBBF24; }
-  .kpi-orange { color: #FB923C; }
-  .kpi-lbl { color: #FFFFFF; font-size: 12px; font-weight: 700; text-align: center; margin-top: 4px; }
-  .kpi-foot {
-    background: #041024; color: #CBD5E1; font-size: 11px;
-    text-align: center; padding: 6px; margin-top: 8px; border-top: 1px solid #163A70;
-  }
-</style>
-""", unsafe_allow_html=True)
-
-col_b_izq, col_b_der = st.columns([3.4, 1.1])
-with col_b_izq:
-    st.markdown("""
-    <div class="top-banner">
-      <div class="top-banner-title">GOBIERNO NACIONAL • CON PASO FIRME — MINISTERIO DE SEGURIDAD PÚBLICA</div>
-      <div class="top-banner-sub">CENTRO DE OPERACIÓN NACIONAL (C.O.N. / C5) • OPERACIÓN VÉRTICE</div>
-    </div>
-    """, unsafe_allow_html=True)
-with col_b_der:
-    grupo_sel = st.selectbox(
-        "GRUPO DE HORAS ▼",
-        options=["Consolidado"] + CORTES_ORDEN,
-        index=0
-    )
-
-st.markdown(f"""
-<div class="hero-header">
-  <div class="hero-title">CONSOLIDADO 24 HORAS</div>
-  <div class="hero-sub">Operación Vértice • Puntos de control • Estamento: Todos • Vista activa: <strong>{grupo_sel}</strong></div>
-</div>
-""", unsafe_allow_html=True)
-
-if "modo_carga" not in st.session_state:
-    st.session_state["modo_carga"] = "Sumar como reporte nuevo"
-
-vals_act = BASE_VALORES[grupo_sel].copy() if st.session_state["modo_carga"] == "Sumar como reporte nuevo" else {
-    "oficios": 0, "infracciones": 0, "gruas": 0, "faltas_admin": 0, "personas": 0, "vehiculos": 0, "otras": 0
-}
-
-if "df_vertice_extra" in st.session_state and not st.session_state["df_vertice_extra"].empty:
-    df_ex = st.session_state["df_vertice_extra"]
-    sub_ex = df_ex if grupo_sel == "Consolidado" else df_ex[df_ex["Corte"] == grupo_sel]
-    vals_act["oficios"] += int(sub_ex["Oficios / Capturas"].sum())
-    vals_act["infracciones"] += int(sub_ex["Infracciones"].sum())
-    vals_act["gruas"] += int(sub_ex["Grúas"].sum())
-    vals_act["faltas_admin"] += int(sub_ex["Faltas Admin / Tramitados"].sum())
-    vals_act["personas"] += int(sub_ex["Personas Verificadas"].sum())
-    vals_act["vehiculos"] += int(sub_ex["Vehículos Verificados"].sum())
-    vals_act["otras"] += int(sub_ex["Otras Acciones"].sum())
-
-tab_pres, tab_proc = st.tabs(["📊 Presentación Ejecutiva (CON-C5)", "📥 Cargar Textos, PDF / Word / Excel"])
-
-with tab_pres:
-    c1, c2, c3, c4 = st.columns([1.0, 1.1, 1.8, 1.3])
-
-    with c1:
-        st.markdown("""
-        <div class="panel-box">
-          <div class="panel-hdr">👥 PERSONAL</div>
-          <div class="kpi-big kpi-blue">587</div>
-          <div class="kpi-lbl">PERSONAL EMPEÑADO</div>
-          <div class="kpi-foot">Turno 454 • Migración 33 • Tránsito 36</div>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c2:
-        st.markdown("""
-        <div class="panel-box green">
-          <div class="panel-hdr">📍 PUNTOS DE CONTROL</div>
-          <div class="kpi-big kpi-green">63</div>
-          <div class="kpi-lbl">INSTALADOS DE 63 ASIGNADOS</div>
-          <div class="kpi-foot">Con reporte 24 • Sin reporte 39</div>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c3:
-        st.markdown(f"""
-        <div class="panel-box amber">
-          <div class="panel-hdr">🛡️ RESULTADOS OPERATIVOS</div>
-          <div style="display:flex; justify-content:space-around; align-items:center; padding-top:6px;">
-            <div>
-              <div class="kpi-big kpi-amber" style="font-size:32px;">{vals_act['oficios']}</div>
-              <div class="kpi-lbl" style="font-size:10px;">OFICIOS / CAPTURAS</div>
-              <div style="color:#94A3B8; font-size:10px; text-align:center;">{grupo_sel}</div>
-            </div>
-            <div>
-              <div class="kpi-big kpi-amber" style="font-size:32px;">{vals_act['personas']:,}</div>
-              <div class="kpi-lbl" style="font-size:10px;">PERS. VERIFICADAS</div>
-              <div style="color:#94A3B8; font-size:10px; text-align:center;">Vehículos: {vals_act['vehiculos']:,}</div>
-            </div>
-            <div>
-              <div class="kpi-big kpi-amber" style="font-size:32px;">{vals_act['faltas_admin']}</div>
-              <div class="kpi-lbl" style="font-size:10px;">TRAMITADOS POR FALTA</div>
-              <div style="color:#94A3B8; font-size:10px; text-align:center;">{grupo_sel}</div>
-            </div>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c4:
-        st.markdown(f"""
-        <div class="panel-box orange">
-          <div class="panel-hdr">🚘 TRÁNSITO</div>
-          <div style="display:flex; justify-content:space-around; align-items:center; padding-top:6px;">
-            <div>
-              <div class="kpi-big kpi-orange" style="font-size:32px;">{vals_act['infracciones']}</div>
-              <div class="kpi-lbl" style="font-size:10px;">INFRACCIONES</div>
-              <div style="color:#94A3B8; font-size:10px; text-align:center;">{grupo_sel}</div>
-            </div>
-            <div>
-              <div class="kpi-big kpi-orange" style="font-size:32px;">{vals_act['gruas']}</div>
-              <div class="kpi-lbl" style="font-size:10px;">REMOLCADOS (GRÚA)</div>
-              <div style="color:#94A3B8; font-size:10px; text-align:center;">{grupo_sel}</div>
-            </div>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-    b1, b2, b3 = st.columns([1.4, 1.4, 1.2])
-
-    with b1:
-        st.markdown('<div class="panel-box amber"><div class="panel-hdr" style="text-align:left;padding-left:12px;">DETALLE DE CONDUCCIÓN, CAPTURA Y VERIFICACIÓN</div></div>', unsafe_allow_html=True)
-        df_acc_det = pd.DataFrame([
-            {"Tipo": "Conducción / Captura / Cintillo / Oficio", "Total": vals_act["oficios"]},
-            {"Tipo": "Personas verificadas (PDA/SVC)", "Total": vals_act["personas"]},
-            {"Tipo": "Vehículos verificados", "Total": vals_act["vehiculos"]},
-            {"Tipo": "Otras acciones operativas", "Total": vals_act["otras"]},
-        ])
-        st.dataframe(df_acc_det, use_container_width=True, hide_index=True)
-
-    with b2:
-        st.markdown('<div class="panel-box amber"><div class="panel-hdr" style="text-align:left;padding-left:12px;">DETALLE DE TRAMITADOS POR FALTA, GRÚAS E INFRACCIONES</div></div>', unsafe_allow_html=True)
-        df_inc_det = pd.DataFrame([
-            {"Tipo": "Ciudadanos tramitados por falta / Indocumentados / Migración", "Total": vals_act["faltas_admin"]},
-            {"Tipo": "Vehículos removidos en grúa", "Total": vals_act["gruas"]},
-            {"Tipo": "Infracciones de tránsito", "Total": vals_act["infracciones"]},
-        ])
-        st.dataframe(df_inc_det, use_container_width=True, hide_index=True)
-
-    with b3:
-        st.markdown("""
-        <div class="panel-box" style="padding:10px 14px; min-height:155px;">
-          <div style="color:#38BDF8; font-weight:800; font-size:15px; margin-bottom:8px;">NOVEDADES RELEVANTES</div>
-          <div style="color:#E2E8F0; font-size:12.5px; line-height:1.45;">
-            • Grúas (3): Moto Nakeo Sport sin placa/licencia (AR8293, Todos Llanta), 1 en Almirante y Hyundai Accent BV0753 en David.<br>
-            • Migración/Salud: Traslado ETRM San Vicente, Citación Simplus #2736, Acta MINSA #4006 y estadía vencida en Agua Fría.<br>
-            • Armamento: Permiso vigente pistola Tanfoglio .40 (Z15339) en Capira.
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
-
-with tab_proc:
-    modo_sel = st.radio(
-        "Modo de actualización al cargar o pegar:",
-        options=["Sumar como reporte nuevo", "Reemplazar valores base"],
-        index=0 if st.session_state["modo_carga"] == "Sumar como reporte nuevo" else 1,
-        horizontal=True
-    )
-    st.session_state["modo_carga"] = modo_sel
-
-    archivos_subidos = st.file_uploader(
-        "Cargar archivos PDF, Word (.docx), Excel (.xlsx/.xls), CSV o TXT:",
-        type=["pdf", "docx", "xlsx", "xls", "csv", "txt"],
-        accept_multiple_files=True,
-        key="uploader_vertice"
-    )
-    texto_pegar = st.text_area(
-        "O pega aquí directamente los textos o narrativas de reportes operativos:",
-        height=200,
-        placeholder="- BO-53-Chepo (Entrada principal)...",
-        key="textarea_vertice"
-    )
-
-    texto_archivos = extraer_texto_archivos(archivos_subidos)
-    texto_combinado = "\n".join(x for x in [texto_archivos, texto_pegar] if x and x.strip())
-
-    if texto_combinado.strip():
-        firma_actual = hashlib.md5(f"{modo_sel}||{texto_combinado}".encode("utf-8")).hexdigest()
-        if st.session_state.get("ultima_firma_procesada") != firma_actual:
-            df_ex, stats_dup = analizar_reportes_texto(texto_combinado)
-            st.session_state["df_vertice_extra"] = df_ex
-            st.session_state["stats_dup"] = stats_dup
-            st.session_state["ultima_firma_procesada"] = firma_actual
-
-    if "df_vertice_extra" in st.session_state and not st.session_state["df_vertice_extra"].empty:
-        stats_dup = st.session_state.get("stats_dup", {})
-        st.success(f"✅ Presentación actualizada automáticamente ({modo_sel}): {stats_dup.get('unicos_validos', len(st.session_state['df_vertice_extra']))} registros únicos.")
-        st.dataframe(st.session_state["df_vertice_extra"], use_container_width=True, hide_index=True)
-        if st.button("🧹 Limpiar datos cargados / pegados"):
-            st.session_state.pop("df_vertice_extra", None)
-            st.session_state.pop("stats_dup", None)
-            st.session_state.pop("ultima_firma_procesada", None)
-            st.rerun()
-
-    excel_data = generar_excel_consolidado(st.session_state.get("df_vertice_extra"), st.session_state["modo_carga"])
+    with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+        df_vista.to_excel(writer, index=False, sheet_name="Resultados")
     st.download_button(
-        label="📥 Descargar Excel Consolidado (4 Cortes — Sin Duplicados)",
-        data=excel_data,
-        file_name=f"Operacion_Vertice_4_Cortes_{datetime.now().strftime('%d%b%y_%H%M')}.xlsx",
-        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        label="📥 Descargar tabla en Excel (.xlsx)",
+        data=buf.getvalue(),
+        file_name=f"Operacion_Vertice_{corte_sel.replace(' ', '_')}.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
+
+# ------------------------------------------------------------------------------
+# TAB 3: CUADRO NACIONAL
+# ------------------------------------------------------------------------------
+with tab_cuadro:
+    st.subheader("Cuadro Nacional — Personal, Puntos y Cámaras C.O.N.")
+    df_cn_show = df_cn_f[
+        [
+            "N",
+            "Provincia",
+            "Punto",
+            "Condicion",
+            "Estamento",
+            "Unidades_Turno",
+            "Migracion",
+            "DIJ",
+            "DNIP",
+            "Transito",
+            "Total_Personal",
+            "Camaras_CON",
+        ]
+    ].rename(
+        columns={
+            "N": "N.º",
+            "Condicion": "Condición",
+            "Unidades_Turno": "Unidades Turno",
+            "Migracion": "Migración",
+            "Transito": "Tránsito",
+            "Total_Personal": "Total Personal",
+            "Camaras_CON": "Cámaras C.O.N.",
+        }
+    )
+    st.dataframe(df_cn_show, use_container_width=True, hide_index=True, height=540)
+
+# ------------------------------------------------------------------------------
+# TAB 4: NOVEDADES Y TABLA AUXILIAR PERSONAS / VEHÍCULOS
+# ------------------------------------------------------------------------------
+with tab_novedades:
+    st.subheader("Tabla de Desglose Personas vs. Vehículos (Calc!A65:I71)")
+    if pv_dict:
+        rows_pv = []
+        for c_k in ["H+6", "H+12", "H+18", "H+24", "Consolidado 24 h"]:
+            if c_k in pv_dict:
+                d = pv_dict[c_k]
+                rows_pv.append(
+                    {
+                        "Corte": c_k,
+                        "PN Pers.": d["PN"][0],
+                        "PN Veh.": d["PN"][1],
+                        "SENAN Pers.": d["SENAN"][0],
+                        "SENAN Veh.": d["SENAN"][1],
+                        "SNF Pers.": d["SENAFRONT"][0],
+                        "SNF Veh.": d["SENAFRONT"][1],
+                        "Total Personas": d["Total_P"],
+                        "Total Vehículos": d["Total_V"],
+                        "Total Verif.": d["Total_P"] + d["Total_V"],
+                    }
+                )
+        st.dataframe(pd.DataFrame(rows_pv), use_container_width=True, hide_index=True)
+
+    st.subheader("Histórico de Novedades por Corte")
+    for c_k in ["H+6", "H+12", "H+18", "H+24"]:
+        txt = nov_dict.get(c_k, {}).get("novedades", "")
+        if txt:
+            with st.expander(f"📌 Corte {c_k}", expanded=True):
+                st.markdown(f'<div class="novedad-box">{txt}</div>', unsafe_allow_html=True)
